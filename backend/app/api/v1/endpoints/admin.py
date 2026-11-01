@@ -34,7 +34,9 @@ from app.core.auth import (
     validate_counter_access,
     require_store_admin,
     create_pin_hash,
+    verify_pin,
 )
+from app.schemas.auth import ChangePinRequest
 
 router = APIRouter(
     prefix="/admin",
@@ -486,7 +488,7 @@ async def create_staff_account(
     if not c_chk.scalars().first():
         raise HTTPException(status_code=400, detail=f"Counter '{payload.counter_number}' does not exist.")
 
-    pin_hash, pin_salt = create_pin_hash(payload.pin)
+    pin_hash, pin_salt = create_pin_hash(payload.pin or payload.password)
     new_staff = User(
         username=uname,
         display_name=payload.display_name.strip(),
@@ -494,7 +496,7 @@ async def create_staff_account(
         pin_salt=pin_salt,
         role=payload.role or "staff",
         counter_number=payload.counter_number,
-        is_active=True
+        is_active=payload.is_active if payload.is_active is not None else True
     )
     db.add(new_staff)
     await db.commit()
@@ -513,6 +515,7 @@ async def create_staff_account(
     )
 
 
+@router.patch("/staff/{user_id}", response_model=StaffAccountRead)
 @router.put("/staff/{user_id}", response_model=StaffAccountRead)
 async def update_staff_account(
     user_id: int,
@@ -520,7 +523,7 @@ async def update_staff_account(
     current_admin: User = Depends(require_store_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    """Store Admin: update staff member name, reassign counter, or activate/deactivate."""
+    """Store Admin: update staff member username, display name, password, reassign counter, or activate/deactivate."""
     from app.models.session import UserSession
     from app.models.counter import Counter
 
@@ -530,16 +533,49 @@ async def update_staff_account(
     if not staff:
         raise HTTPException(status_code=404, detail="Staff account not found.")
 
+    # 1. Update display name
     if payload.display_name is not None:
         staff.display_name = payload.display_name.strip()
+
+    # 2. Update username if provided
+    if payload.username is not None:
+        new_uname = payload.username.strip().lower()
+        if len(new_uname) < 3 or len(new_uname) > 32:
+            raise HTTPException(status_code=400, detail="Username must be between 3 and 32 characters.")
+        if not new_uname.replace("_", "").replace(".", "").isalnum():
+            raise HTTPException(status_code=400, detail="Username may only contain letters, numbers, underscores, and dots.")
+        if new_uname != staff.username:
+            u_chk = await db.execute(select(User).where(User.username == new_uname, User.id != staff.id))
+            if u_chk.scalars().first():
+                raise HTTPException(status_code=400, detail=f"Username '{new_uname}' is already in use.")
+            staff.username = new_uname
+            # Invalidate existing sessions on username change
+            await db.execute(delete(UserSession).where(UserSession.user_id == staff.id))
+
+    # 3. Update password/PIN if provided
+    secret = payload.password or payload.pin
+    if secret and str(secret).strip():
+        pw_str = str(secret).strip()
+        if len(pw_str) < 4:
+            raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+        new_hash, new_salt = create_pin_hash(pw_str)
+        staff.pin_hash = new_hash
+        staff.pin_salt = new_salt
+        # Invalidate existing sessions on password change
+        await db.execute(delete(UserSession).where(UserSession.user_id == staff.id))
+
+    # 4. Reassign counter if provided
     if payload.counter_number is not None:
         c_chk = await db.execute(select(Counter).where(Counter.counter_number == payload.counter_number))
         if not c_chk.scalars().first():
             raise HTTPException(status_code=400, detail=f"Counter '{payload.counter_number}' does not exist.")
         staff.counter_number = payload.counter_number
+
+    # 5. Activate / deactivate account
     if payload.is_active is not None:
         staff.is_active = payload.is_active
         if not payload.is_active:
+            # Immediate session revocation on deactivation
             await db.execute(delete(UserSession).where(UserSession.user_id == staff.id))
 
     await db.commit()
@@ -558,6 +594,7 @@ async def update_staff_account(
     )
 
 
+@router.post("/staff/{user_id}/reset-password")
 @router.post("/staff/{user_id}/reset-pin")
 async def reset_staff_pin(
     user_id: int,
@@ -565,7 +602,7 @@ async def reset_staff_pin(
     current_admin: User = Depends(require_store_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    """Store Admin: reset staff member PIN and immediately invalidate active sessions."""
+    """Store Admin: reset staff member password/PIN and immediately invalidate active sessions."""
     from app.models.session import UserSession
 
     stmt = select(User).where(User.id == user_id, User.role.in_(["admin", "staff"]))
@@ -574,13 +611,17 @@ async def reset_staff_pin(
     if not staff:
         raise HTTPException(status_code=404, detail="Staff account not found.")
 
-    pin_hash, pin_salt = create_pin_hash(payload.new_pin)
+    secret = payload.new_password or payload.new_pin
+    if not secret or len(str(secret).strip()) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
+
+    pin_hash, pin_salt = create_pin_hash(str(secret).strip())
     staff.pin_hash = pin_hash
     staff.pin_salt = pin_salt
     await db.execute(delete(UserSession).where(UserSession.user_id == staff.id))
     await db.commit()
 
-    return {"message": f"PIN for staff '{staff.username}' has been securely reset."}
+    return {"message": f"Password for staff '{staff.username}' has been securely reset."}
 
 
 # =====================================================================
@@ -704,6 +745,7 @@ async def update_counter_status(
 
 
 
+@router.post("/orders/{order_number}/refund", response_model=AdminTransactionSummary)
 @router.post("/transactions/{order_number}/refund", response_model=AdminTransactionSummary)
 async def refund_transaction(
     order_number: str,
@@ -804,3 +846,24 @@ async def refund_transaction(
         verification_duration_seconds=order.verification_duration_seconds,
         created_at=order.created_at
     )
+
+
+@router.post("/change-pin")
+async def admin_change_pin(
+    payload: ChangePinRequest,
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Secure PIN change for store administrator / counter terminal admin."""
+    if not verify_pin(payload.current_pin, current_admin.pin_hash, current_admin.pin_salt):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current PIN is incorrect."
+        )
+
+    new_hash, new_salt = create_pin_hash(payload.new_pin)
+    current_admin.pin_hash = new_hash
+    current_admin.pin_salt = new_salt
+    await db.commit()
+    return {"message": "Administrator PIN updated successfully."}
+

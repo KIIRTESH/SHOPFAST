@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
@@ -145,19 +145,43 @@ class StaffAccountRead(BaseModel):
 class StaffCreateRequest(BaseModel):
     username: str
     display_name: str
-    pin: str
+    pin: Optional[str] = None
+    password: Optional[str] = None
     counter_number: str
     role: Optional[str] = "staff"
+    is_active: Optional[bool] = True
+
+    @model_validator(mode="after")
+    def resolve_secret(self):
+        secret = self.password or self.pin
+        if not secret or len(str(secret).strip()) < 4:
+            raise ValueError("Password or PIN must be at least 4 characters.")
+        self.pin = str(secret).strip()
+        self.password = self.pin
+        return self
 
 
 class StaffUpdateRequest(BaseModel):
+    username: Optional[str] = None
     display_name: Optional[str] = None
+    pin: Optional[str] = None
+    password: Optional[str] = None
     counter_number: Optional[str] = None
     is_active: Optional[bool] = None
 
 
 class StaffResetPinRequest(BaseModel):
-    new_pin: str
+    new_pin: Optional[str] = None
+    new_password: Optional[str] = None
+
+    @model_validator(mode="after")
+    def resolve_secret(self):
+        secret = self.new_password or self.new_pin
+        if not secret or len(str(secret).strip()) < 4:
+            raise ValueError("New password or PIN must be at least 4 characters.")
+        self.new_pin = str(secret).strip()
+        self.new_password = self.new_pin
+        return self
 
 
 class CounterStatusUpdateRequest(BaseModel):

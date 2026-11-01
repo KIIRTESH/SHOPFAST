@@ -2613,6 +2613,45 @@
     cursor: pointer;
   }
 
+  .pin-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .pin-input-wrap input {
+    padding-right: 42px !important;
+  }
+  .pin-toggle-btn {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  .header-auth-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    background: #FFF4ED;
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .header-auth-pill:hover {
+    background: var(--primary);
+    color: white;
+  }
+
   /* =========================================================================
      HAMBURGER DRAWER
      ========================================================================= */
@@ -3275,7 +3314,16 @@
       <div class="drawer-user-avatar" id="drawerAvatarEl">?</div>
       <div>
         <div class="drawer-user-name" id="drawerUserName">Loading...</div>
-        <div class="drawer-user-role">Customer Account</div>
+        <div class="drawer-user-role" id="drawerUserRole">Customer Account</div>
+      </div>
+    </div>
+    <!-- Guest Auth Prompt Banner in Drawer -->
+    <div id="drawerGuestAuthPrompt" style="display:none; margin:10px 14px 6px; padding:10px 12px; background:#FFF4ED; border:1px solid #FFD9C2; border-radius:12px;">
+      <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:2px;">Shopping as Guest</div>
+      <div style="font-size:11px; color:#9A3412; margin-bottom:8px;">Sign in or create an account to save digital receipts.</div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" onclick="closeDrawer(); showAuthScreen(false);" style="flex:1; padding:6px; font-size:11.5px; font-weight:800; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">Sign In</button>
+        <button type="button" onclick="closeDrawer(); showAuthScreen(true);" style="flex:1; padding:6px; font-size:11.5px; font-weight:800; background:white; color:var(--primary); border:1px solid var(--primary); border-radius:6px; cursor:pointer;">Sign Up</button>
       </div>
     </div>
     <!-- Active Mall Section in Drawer -->
@@ -3309,7 +3357,18 @@
       <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/';">
         <span class="nav-icon">🌐</span> Store Landing Showcase
       </div>
-
+      <div class="drawer-nav-item" id="drawerNavAuthItem" onclick="closeDrawer(); showAuthScreen(false);">
+        <span class="nav-icon">🔐</span> <span id="drawerNavAuthLabel">Customer Sign In / Sign Up</span>
+      </div>
+      <div style="margin:12px 14px 6px; padding-top:10px; border-top:1px solid var(--border); font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
+        Store Operations
+      </div>
+      <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/staff';">
+        <span class="nav-icon">🖥️</span> Staff POS Login
+      </div>
+      <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/admin';">
+        <span class="nav-icon">🛡️</span> Store Admin Login
+      </div>
     </div>
     <div class="drawer-footer">
       <button class="drawer-logout-btn" onclick="doLogout()">
@@ -3329,6 +3388,7 @@
           <a href="/" class="auth-back-link" style="text-decoration:none; font-size:12px; font-weight:700; color:var(--text-muted); display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:8px; background:var(--surface-subtle); border:1px solid var(--border); cursor:pointer;">
             ← Landing Page
           </a>
+          <button type="button" class="auth-close-btn" onclick="hideAuthScreen()" style="display:none; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">✕ Close</button>
           <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">Sai Supermarket</span>
         </div>
         <div class="auth-brand-row"><span class="auth-bolt">⚡</span>ShopFast</div>
@@ -3341,7 +3401,10 @@
         </div>
         <div class="auth-field">
           <label>PIN (4–8 digits)</label>
-          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter your 4–8 digit PIN" maxlength="8">
+          <div class="pin-input-wrap">
+            <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter your 4–8 digit PIN" maxlength="8">
+            <button type="button" class="pin-toggle-btn" onclick="togglePinVisibility('loginPin', this)" title="Show/Hide PIN">👁️</button>
+          </div>
         </div>
         <button class="auth-submit-btn" id="loginSubmitBtn" onclick="doLogin()">
           Log In & Shop →
@@ -3361,6 +3424,19 @@
         <div style="margin-top:14px; text-align:center;">
           <a href="/" style="font-size:11.5px; color:var(--text-muted); text-decoration:none;">← Return to Store Showcase / Landing Page</a>
         </div>
+
+        <!-- Store Operations: Direct Staff & Admin Login Options -->
+        <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Store Operations & Staff Access</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <a href="/staff" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#60A5FA; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #1E3A8A;">
+              <span>🖥️</span> Staff Login
+            </a>
+            <a href="/admin" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#F8FAFC; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #334155;">
+              <span>🛡️</span> Admin Login
+            </a>
+          </div>
+        </div>
       </div>
 
       <!-- Register Form -->
@@ -3369,6 +3445,7 @@
           <a href="/" class="auth-back-link" style="text-decoration:none; font-size:12px; font-weight:700; color:var(--text-muted); display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:8px; background:var(--surface-subtle); border:1px solid var(--border); cursor:pointer;">
             ← Landing Page
           </a>
+          <button type="button" class="auth-close-btn" onclick="hideAuthScreen()" style="display:none; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">✕ Close</button>
           <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">Sai Supermarket</span>
         </div>
         <div class="auth-brand-row"><span class="auth-bolt">⚡</span>ShopFast</div>
@@ -3385,7 +3462,10 @@
         </div>
         <div class="auth-field">
           <label>PIN (4–8 digits)</label>
-          <input id="regPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Set a secure PIN" maxlength="8">
+          <div class="pin-input-wrap">
+            <input id="regPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Set a secure PIN" maxlength="8">
+            <button type="button" class="pin-toggle-btn" onclick="togglePinVisibility('regPin', this)" title="Show/Hide PIN">👁️</button>
+          </div>
         </div>
         <button class="auth-submit-btn" id="registerSubmitBtn" onclick="doRegister()">
           Create Account →
@@ -3393,6 +3473,19 @@
         <div class="auth-switch-row">Already have an account? <a onclick="showLoginForm()">Log in</a></div>
         <div style="margin-top:14px; text-align:center;">
           <a href="/" style="font-size:11.5px; color:var(--text-muted); text-decoration:none;">← Return to Store Showcase / Landing Page</a>
+        </div>
+
+        <!-- Store Operations: Direct Staff & Admin Login Options -->
+        <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Store Operations & Staff Access</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <a href="/staff" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#60A5FA; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #1E3A8A;">
+              <span>🖥️</span> Staff Login
+            </a>
+            <a href="/admin" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#F8FAFC; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #334155;">
+              <span>🛡️</span> Admin Login
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -3426,6 +3519,12 @@
             <option value="lulu-kochi">Lulu Mall (Kochi)</option>
           </select>
         </div>
+
+        <!-- Customer Account / Sign In Pill -->
+        <button id="headerAuthBtn" class="header-auth-pill" onclick="handleHeaderAuthClick()" title="Customer Account">
+          <span id="headerAuthIcon">👤</span>
+          <span id="headerAuthText">Sign In</span>
+        </button>
 
         <!-- Continue shopping link (dynamic) -->
         <button id="headerContinueShoppingBtn" class="nav-link-btn" style="display:none;"
@@ -3461,6 +3560,23 @@
            SCREEN 1: USER HOME / SMART CHECKOUT HUB (Screenshot 3)
            =================================================================== -->
       <section id="screen-user-home" class="screen active">
+        <!-- Guest Banner: Sign In / Create Account prompt -->
+        <div id="homeGuestBanner" style="display:none; margin:0 0 14px; padding:12px 14px; background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:20px;">👤</span>
+              <div>
+                <div style="font-size:13px; font-weight:800; color:#1E3A8A;">Shopping as Guest</div>
+                <div style="font-size:11.5px; color:#3B82F6;">Sign in or create an account to save your digital receipts.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button onclick="showAuthScreen(false)" style="background:#2563EB; color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Sign In</button>
+              <button onclick="showAuthScreen(true)" style="background:white; color:#2563EB; border:1px solid #BFDBFE; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Sign Up</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Active Fast-Pass Notification Banner (if customer has an un-cleared order) -->
         <div id="homeActivePassBanner" style="display:none; margin:0 0 14px; padding:12px 14px; background:linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%); border:1.5px solid #FDBA74; border-radius:14px; cursor:pointer;" onclick="navigateTo('screen-success')">
           <div style="display:flex; align-items:center; justify-content:space-between;">
@@ -3603,6 +3719,38 @@
         <div class="security-badge-card">
           <span class="shield-icon">🛡️</span>
           <span>All items are instantly verified at the express counter for a seamless, secure exit.</span>
+        </div>
+
+        <!-- Store Operations: Dedicated Admin & Staff Portal Links -->
+        <div class="store-portals-card" style="margin:16px 0; padding:16px; background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:20px;">⚡</span>
+              <div>
+                <div style="font-size:14px; font-weight:800; color:#0F172A;">Store Operations & Terminals</div>
+                <div style="font-size:11.5px; color:#64748B;">Staff POS register and administrative store management</div>
+              </div>
+            </div>
+            <span style="font-size:10px; font-weight:800; background:#F1F5F9; color:#475569; padding:2px 8px; border-radius:999px; text-transform:uppercase;">Operations</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <a href="/admin" style="display:flex; flex-direction:column; gap:4px; padding:12px; background:#0F172A; color:#FFFFFF; border-radius:12px; text-decoration:none; border:1px solid #1E293B;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:18px;">🛡️</span>
+                <span style="font-size:10.5px; color:#94A3B8; font-weight:700;">STORE ADMIN</span>
+              </div>
+              <span style="font-size:13px; font-weight:800; margin-top:4px;">Admin Login</span>
+              <span style="font-size:11px; color:#94A3B8;">Inventory & Analytics ›</span>
+            </a>
+            <a href="/staff" style="display:flex; flex-direction:column; gap:4px; padding:12px; background:linear-gradient(135deg, #1E3A8A 0%, #172554 100%); color:#FFFFFF; border-radius:12px; text-decoration:none; border:1px solid #2563EB;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:18px;">🖥️</span>
+                <span style="font-size:10.5px; color:#93C5FD; font-weight:700;">COUNTER POS</span>
+              </div>
+              <span style="font-size:13px; font-weight:800; margin-top:4px;">Staff Login</span>
+              <span style="font-size:11px; color:#93C5FD;">Verify & Clear Fast-Pass ›</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -4536,7 +4684,6 @@
     // Clean legacy combined tokens
     try {
       localStorage.removeItem('SHOPFAST_TOKEN');
-      sessionStorage.removeItem('SHOPFAST_ADMIN_PENDING_TOKEN');
     } catch (_) {}
 
     const state = {
@@ -4648,7 +4795,6 @@
       state.user = null;
       state.completedOrder = null;
       localStorage.removeItem('SHOPFAST_CUSTOMER_TOKEN');
-      localStorage.removeItem('SHOPFAST_TOKEN');
       sessionStorage.removeItem('SHOPFAST_ACTIVE_ORDER');
       sessionStorage.removeItem('SHOPFAST_ACTIVE_ORDER_NUM');
     }
@@ -4657,13 +4803,38 @@
       state.authToken = token;
       state.user = user;
       localStorage.setItem('SHOPFAST_CUSTOMER_TOKEN', token);
-      localStorage.removeItem('SHOPFAST_TOKEN');
+    }
+
+    function togglePinVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      if (el.type === 'password') {
+        el.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        el.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+
+    function handleHeaderAuthClick() {
+      if (!state.user || state.user.username === 'guest') {
+        showAuthScreen(false);
+      } else {
+        openDrawer();
+      }
     }
 
     function showAuthScreen(showRegister = false) {
       document.getElementById('authScreenWrap').style.display = 'flex';
       document.getElementById('authLoginCard').style.display = showRegister ? 'none' : 'block';
       document.getElementById('authRegisterCard').style.display = showRegister ? 'block' : 'none';
+      
+      const closeBtns = document.querySelectorAll('.auth-close-btn');
+      closeBtns.forEach(btn => {
+        btn.style.display = state.user ? 'inline-block' : 'none';
+      });
+
       try {
         const hash = showRegister ? '#register' : '#login';
         if (window.location.hash !== hash) {
@@ -4674,6 +4845,11 @@
 
     function hideAuthScreen() {
       document.getElementById('authScreenWrap').style.display = 'none';
+      if (window.location.hash === '#login' || window.location.hash === '#register') {
+        try {
+          history.replaceState({ screenId: state.currentScreen || 'screen-user-home' }, '', '/shop#home');
+        } catch (_) {}
+      }
     }
 
     function showLoginForm() {
@@ -4722,10 +4898,14 @@
         persistAuth(res.token, res);
         onAuthSuccess(res);
       } catch (e) {
-        showAuthError('loginError', e.message || 'Login failed. Check your username and PIN.');
+        if (e.status === 403) {
+          showAuthError('loginError', 'This is a staff or administrator account. Please use the appropriate staff or admin portal.');
+        } else {
+          showAuthError('loginError', e.message || 'Login failed. Check your username and PIN.');
+        }
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Log In →';
+        btn.textContent = 'Log In & Shop →';
       }
     }
 
@@ -4788,7 +4968,11 @@
       }
       state.cart = {};
       closeDrawer();
-      window.location.href = '/';
+      try {
+        history.replaceState({ screenId: 'auth', loggedOut: true }, '', '/shop#login');
+      } catch (_) {}
+      showAuthScreen(false);
+      render();
     }
 
     async function continueAsGuest() {
@@ -4824,33 +5008,28 @@
     }
 
     async function restoreSession() {
+      const hash = window.location.hash || '';
       if (!state.authToken) {
-        const hash = window.location.hash || '';
-        if (hash === '#login' || hash === '#register') {
-          showAuthScreen(hash === '#register');
-          return;
-        }
-        // Auto-provision guest session for immediate shopping & scanning
-        await continueAsGuest();
+        showAuthScreen(hash === '#register');
         return;
       }
       try {
         const user = await apiFetch('/api/v1/auth/me');
         if (user.role !== 'customer') {
           clearAuthState();
-          showAuthScreen();
+          showAuthScreen(hash === '#register');
           return;
         }
         state.user = user;
         updateDrawerUser(user);
-      } catch (_) {
-        clearAuthState();
-        const hash = window.location.hash || '';
         if (hash === '#login' || hash === '#register') {
           showAuthScreen(hash === '#register');
         } else {
-          await continueAsGuest();
+          hideAuthScreen();
         }
+      } catch (_) {
+        clearAuthState();
+        showAuthScreen(hash === '#register');
       }
     }
 
@@ -4873,10 +5052,35 @@
 
     function updateDrawerUser(user) {
       if (!user) return;
-      const name = user.display_name || user.username || 'Guest';
-      const initial = name.charAt(0).toUpperCase();
+      const isGuest = !user.username || user.username === 'guest';
+      const name = isGuest ? 'Guest Shopper' : (user.display_name || user.username);
+      const initial = isGuest ? '👤' : name.charAt(0).toUpperCase();
       document.getElementById('drawerUserName').textContent = name;
       document.getElementById('drawerAvatarEl').textContent = initial;
+
+      const roleEl = document.getElementById('drawerUserRole');
+      if (roleEl) roleEl.textContent = isGuest ? 'Guest Session' : 'Customer Account';
+
+      const headerAuthText = document.getElementById('headerAuthText');
+      const headerAuthIcon = document.getElementById('headerAuthIcon');
+      if (headerAuthText) headerAuthText.textContent = isGuest ? 'Sign In' : (user.display_name || user.username);
+      if (headerAuthIcon) headerAuthIcon.textContent = isGuest ? '👤' : '⚡';
+
+      const guestPrompt = document.getElementById('drawerGuestAuthPrompt');
+      if (guestPrompt) guestPrompt.style.display = isGuest ? 'block' : 'none';
+
+      const homeGuestBanner = document.getElementById('homeGuestBanner');
+      if (homeGuestBanner) homeGuestBanner.style.display = isGuest ? 'block' : 'none';
+
+      const navAuthItem = document.getElementById('drawerNavAuthItem');
+      if (navAuthItem) navAuthItem.style.display = isGuest ? 'flex' : 'none';
+
+      const logoutBtn = document.querySelector('.drawer-logout-btn');
+      if (logoutBtn) {
+        logoutBtn.innerHTML = isGuest
+          ? '<span class="nav-icon">🚪</span> Exit Guest Mode'
+          : '<span class="nav-icon">🚪</span> Logout';
+      }
     }
 
     /* =========================================================================

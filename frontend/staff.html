@@ -1966,39 +1966,56 @@
        MODAL 2: STAFF LOGIN MODAL (AUTHENTIC SHOPFAST DARK THEME)
        ========================================================================= -->
   <div class="modal-overlay" id="staffLoginModal" style="display:none; background:rgba(7, 13, 30, 0.95);">
-    <div class="login-card">
+    <div class="login-card" style="border-top: 4px solid #2563EB; box-shadow: 0 20px 40px rgba(37,99,235,0.15);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a href="/shop" style="color:#94A3B8; text-decoration:none; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">← Customer Shop</a>
+          <span style="color:#334155;">•</span>
+          <a href="/" style="color:#94A3B8; text-decoration:none; font-size:12px; font-weight:700;">Store Landing</a>
+        </div>
+        <a href="/admin" style="color:#F59E0B; text-decoration:none; font-size:12px; font-weight:700;">Admin Login →</a>
+      </div>
       <div style="text-align:center; margin-bottom:20px;">
-        <div style="font-size:32px; margin-bottom:6px;">⚡</div>
-        <h2 style="font-size:20px; font-weight:800; color:white;">Staff POS Terminal</h2>
-        <p style="font-size:12px; color:#94A3B8; margin-top:2px;">Sign in to operate your assigned counter register</p>
+        <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:12px; background:rgba(37,99,235,0.15); border:1px solid rgba(37,99,235,0.3); font-size:24px; margin-bottom:8px;">💳</div>
+        <div style="font-size:11px; font-weight:900; letter-spacing:1.5px; color:#60A5FA; text-transform:uppercase;">SHOPFAST POS</div>
+        <h2 style="font-size:22px; font-weight:800; color:white; margin:4px 0 2px;">Staff Login</h2>
+        <div style="font-size:13px; font-weight:700; color:#60A5FA; margin-bottom:4px;">Staff POS Terminal</div>
+        <p style="font-size:12px; color:#94A3B8; margin-top:2px;">Register &amp; Counter Checkout Terminal</p>
       </div>
       <form onsubmit="handleStaffLoginSubmit(event)">
-        <div id="loginErrorMsg" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:10px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
+        <div id="loginErrorMsg" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:10px 12px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
         
         <div style="margin-bottom:14px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Staff Username</label>
-          <input type="text" id="loginUsernameInput" class="scan-input" placeholder="e.g. staff01, staff02..." style="background:#1B284A; border-color:#2E3F6E; color:white;" required>
+          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Username</label>
+          <input type="text" id="loginUsernameInput" class="scan-input" placeholder="Enter staff username" style="background:#1B284A; border-color:#2E3F6E; color:white; width:100%;" required autocapitalize="none">
         </div>
 
         <div style="margin-bottom:14px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Security PIN</label>
-          <input type="password" id="loginPinInput" class="scan-input" placeholder="4-digit PIN" maxlength="8" style="background:#1B284A; border-color:#2E3F6E; color:white;" required>
-        </div>
-
-        <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
-          <span style="display:block; margin-bottom:6px;">Demo Staff Accounts (PIN: <code>1234</code>):</span>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <button type="button" onclick="fillStaffCredentials('staff01', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff01 (C01)</button>
-            <button type="button" onclick="fillStaffCredentials('staff02', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff02 (C02)</button>
-            <button type="button" onclick="fillStaffCredentials('staff03', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff03 (C03)</button>
-            <button type="button" onclick="fillStaffCredentials('staff04', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff04 (C04)</button>
-            <button type="button" onclick="fillStaffCredentials('staff07', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff07 (C05)</button>
+          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Password</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="loginPinInput" class="scan-input" placeholder="Enter staff password" maxlength="32" style="background:#1B284A; border-color:#2E3F6E; color:white; padding-right:40px; width:100%;" required>
+            <button type="button" onclick="togglePinVisibility('loginPinInput', this)" title="Show/Hide Password" style="position:absolute; right:10px; background:none; border:none; color:#94A3B8; font-size:16px; cursor:pointer;">👁️</button>
           </div>
         </div>
 
-        <button type="submit" class="btn-action-primary" id="btnLoginSubmit" style="width:100%; padding:12px; justify-content:center;">
+        <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
+          <span style="display:block; margin-bottom:6px; font-weight:600;">Active Register Staff (Demo Password/PIN: <code>1234</code>):</span>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" onclick="fillStaffCredentials('staff01', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff01 (Counter 01)</button>
+            <button type="button" onclick="fillStaffCredentials('staff02', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff02 (Counter 02)</button>
+            <button type="button" onclick="fillStaffCredentials('staff03', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff03 (Counter 03)</button>
+            <button type="button" onclick="fillStaffCredentials('staff04', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff04 (Counter 04)</button>
+            <button type="button" onclick="fillStaffCredentials('staff07', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">staff07 (Counter 07)</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-action-primary" id="btnLoginSubmit" style="width:100%; padding:12px; justify-content:center; background:#2563EB; border-color:#3B82F6;">
           Sign In to Register →
         </button>
+
+        <div style="text-align:center; margin-top:14px;">
+          <a href="/shop" style="font-size:12px; color:#94A3B8; text-decoration:none;">Back to ShopFast</a>
+        </div>
       </form>
     </div>
   </div>
@@ -2012,7 +2029,6 @@
     const API_BASE = '';
     try {
       localStorage.removeItem('SHOPFAST_TOKEN');
-      sessionStorage.removeItem('SHOPFAST_ADMIN_PENDING_TOKEN');
     } catch (_) {}
     let authToken = localStorage.getItem('SHOPFAST_STAFF_TOKEN') || null;
     if (authToken === 'undefined' || authToken === 'null' || !authToken) {
@@ -2149,7 +2165,7 @@
         return;
       }
 
-      const counter = user.counter_number || localStorage.getItem('SHOPFAST_STAFF_COUNTER') || localStorage.getItem('SHOPFAST_COUNTER') || '01';
+      const counter = user.counter_number || localStorage.getItem('SHOPFAST_STAFF_COUNTER') || '01';
       user.counter_number = counter;
       localStorage.setItem('SHOPFAST_STAFF_COUNTER', counter);
 
@@ -2662,6 +2678,18 @@
     }
 
     // Login & Logout
+    function togglePinVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      if (el.type === 'password') {
+        el.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        el.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+
     function showStaffLoginModal(errMsg = '') {
       const modal = document.getElementById('staffLoginModal');
       const errEl = document.getElementById('loginErrorMsg');
@@ -2702,8 +2730,6 @@
 
         authToken = res.token || res.access_token;
         localStorage.setItem('SHOPFAST_STAFF_TOKEN', authToken);
-        localStorage.removeItem('SHOPFAST_TOKEN');
-        sessionStorage.removeItem('SHOPFAST_ADMIN_PENDING_TOKEN');
 
         if (res.counter_number) {
           localStorage.setItem('SHOPFAST_STAFF_COUNTER', res.counter_number);
@@ -2712,8 +2738,14 @@
         document.getElementById('staffLoginModal').style.display = 'none';
         initStaffTerminal();
       } catch (err) {
+        let msg = err.message || 'Authentication failed.';
+        if (err.status === 401) {
+          msg = 'Invalid username or password.';
+        } else if (err.status === 403) {
+          msg = err.message || 'Account is inactive. Please contact store management.';
+        }
         const errEl = document.getElementById('loginErrorMsg');
-        errEl.textContent = err.message;
+        errEl.textContent = msg;
         errEl.style.display = 'block';
       } finally {
         staffLoginInFlight = false;
@@ -2727,9 +2759,9 @@
       authToken = null;
       localStorage.removeItem('SHOPFAST_STAFF_TOKEN');
       localStorage.removeItem('SHOPFAST_STAFF_COUNTER');
-      localStorage.removeItem('SHOPFAST_TOKEN');
       if (state.ws) {
         try { state.ws.close(); } catch (_) {}
+        state.ws = null;
       }
       if (currentToken) {
         try {
@@ -2742,7 +2774,7 @@
           });
         } catch (_) {}
       }
-      window.location.href = '/';
+      showStaffLoginModal('You have been logged out.');
     }
 
     // Boot

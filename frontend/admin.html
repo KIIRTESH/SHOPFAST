@@ -941,17 +941,15 @@
         <table class="data-table">
           <thead>
             <tr>
+              <th>Staff ID</th>
               <th>Username</th>
-              <th>Cashier Full Name</th>
-              <th>Assigned Register</th>
-              <th>Role</th>
+              <th>Assigned Counter</th>
               <th>Account Status</th>
-              <th>Created Date</th>
-              <th style="text-align:right;">Security Actions</th>
+              <th style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="staffAccountsTableBody">
-            <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">Loading staff accounts...</td></tr>
+            <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">Loading staff accounts...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1103,19 +1101,23 @@
       </div>
       <form onsubmit="handleAddStaffSubmit(event)">
         <div class="modal-body">
+          <div id="addStaffError" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:8px 12px; border-radius:6px; font-size:12.5px; margin-bottom:12px;"></div>
           <div style="margin-bottom:12px;">
             <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Cashier Full Name</label>
             <input type="text" id="newStaffDisplayName" class="scan-input" placeholder="e.g. Jane Doe" required>
           </div>
           <div style="margin-bottom:12px;">
             <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Username</label>
-            <input type="text" id="newStaffUsername" class="scan-input" placeholder="e.g. staff_lane5" required>
+            <input type="text" id="newStaffUsername" class="scan-input" placeholder="e.g. staff05" required autocapitalize="none">
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Initial Password / PIN (min 4 chars)</label>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="newStaffPin" class="scan-input" placeholder="Initial password" required minlength="4" maxlength="32" style="padding-right:36px; width:100%;">
+              <button type="button" onclick="togglePinVisibility('newStaffPin', this)" title="Show/Hide" style="position:absolute; right:8px; background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer;">👁️</button>
+            </div>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
-            <div>
-              <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Security PIN (4–8 digits)</label>
-              <input type="password" id="newStaffPin" class="scan-input" placeholder="e.g. 1234" required maxlength="8">
-            </div>
             <div>
               <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Assigned Counter</label>
               <select id="newStaffCounter" class="scan-input" required>
@@ -1123,7 +1125,14 @@
                 <option value="02">Counter 02</option>
                 <option value="03">Counter 03</option>
                 <option value="04">Counter 04</option>
-                <option value="07">Counter 07</option>
+                <option value="07">Counter 07 (Express 05)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Account Status</label>
+              <select id="newStaffIsActive" class="scan-input" required>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
               </select>
             </div>
           </div>
@@ -1136,23 +1145,116 @@
     </div>
   </div>
 
-  <!-- MODAL 4: RESET PIN -->
+  <!-- MODAL 4: RESET PASSWORD -->
   <div class="modal-overlay" id="resetPinModal">
-    <div class="modal-dialog" style="max-width:400px;">
+    <div class="modal-dialog" style="max-width:420px;">
       <div class="modal-header">
-        <h3>Reset Staff Security PIN</h3>
+        <h3>Reset Staff Password</h3>
         <button type="button" onclick="closeResetPinModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
       </div>
       <form onsubmit="handleResetPinSubmit(event)">
         <input type="hidden" id="resetPinUserId">
         <div class="modal-body">
-          <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Enter a new security PIN for staff member <strong id="resetPinUsernameDisplay">--</strong>.</p>
-          <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">New Security PIN</label>
-          <input type="password" id="resetPinInput" class="scan-input" placeholder="Enter new PIN" required maxlength="8">
+          <div id="resetPinError" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:8px 10px; border-radius:6px; font-size:12px; margin-bottom:12px;"></div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Enter a new password for staff member <strong id="resetPinUsernameDisplay" style="color:var(--text-main);">--</strong>.<br><span style="font-size:11.5px; color:#F59E0B;">Active sessions for this staff member will be immediately invalidated.</span></p>
+          <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">New Password (min 4 chars)</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="resetPinInput" class="scan-input" placeholder="Enter new password" required minlength="4" maxlength="32" style="padding-right:36px; width:100%;">
+            <button type="button" onclick="togglePinVisibility('resetPinInput', this)" title="Show/Hide" style="position:absolute; right:8px; background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer;">👁️</button>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-action-secondary" onclick="closeResetPinModal()">Cancel</button>
-          <button type="submit" class="btn-action-primary">Reset PIN Now</button>
+          <button type="submit" class="btn-action-primary" id="btnSubmitResetPin">Reset Password Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT STAFF ACCOUNT -->
+  <div class="modal-overlay" id="editStaffModal" style="display:none;">
+    <div class="modal-dialog" style="max-width:540px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:20px;">✏️</span>
+          <h3 style="margin:0;">Edit Staff Cashier Account</h3>
+        </div>
+        <button type="button" onclick="closeEditStaffModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-muted);">✕</button>
+      </div>
+      <form onsubmit="handleEditStaffSubmit(event)">
+        <input type="hidden" id="editStaffId">
+        <div class="modal-body">
+          <div id="editStaffError" style="display:none; background:rgba(220, 38, 38, 0.1); border:1px solid #DC2626; color:#DC2626; padding:10px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
+          
+          <!-- Current Account Overview -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; margin-bottom:14px; font-size:12px;">
+            <div>
+              <span style="color:var(--text-muted);">Internal Staff ID:</span>
+              <div style="font-weight:700; font-family:var(--font-mono); margin-top:2px;" id="editStaffIdDisplay">--</div>
+            </div>
+            <div>
+              <span style="color:var(--text-muted);">Current Active Counter:</span>
+              <div style="font-weight:700; color:var(--primary); font-family:var(--font-mono); margin-top:2px;" id="editStaffCurrentCounter">--</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Cashier Full Name / Display Name</label>
+            <input type="text" id="editStaffDisplayName" class="scan-input" placeholder="e.g. Jane Doe" required>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Username (Unique Login ID)</label>
+            <input type="text" id="editStaffUsername" class="scan-input" placeholder="e.g. staff01" required autocapitalize="none">
+            <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:3px;">Must be unique. Changing username will invalidate active sessions for security.</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Assigned Register Counter</label>
+              <select id="editStaffCounter" class="scan-input" required>
+                <option value="01">Counter 01</option>
+                <option value="02">Counter 02</option>
+                <option value="03">Counter 03</option>
+                <option value="04">Counter 04</option>
+                <option value="07">Counter 07 (Express 05)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Account Status</label>
+              <select id="editStaffIsActive" class="scan-input" required>
+                <option value="true">Active (Can Login &amp; Operate)</option>
+                <option value="false">Inactive / Disabled (Locked Out)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Optional Password Update -->
+          <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--text-main); margin-bottom:4px;">Security Credentials (Optional Password Reset)</div>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">Leave both password fields blank to retain the current password securely.</p>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">New Password</label>
+                <div style="position:relative; display:flex; align-items:center;">
+                  <input type="password" id="editStaffPassword" class="scan-input" placeholder="New password" maxlength="32" style="padding-right:34px; width:100%;">
+                  <button type="button" onclick="togglePinVisibility('editStaffPassword', this)" title="Show/Hide" style="position:absolute; right:8px; background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer;">👁️</button>
+                </div>
+              </div>
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Confirm New Password</label>
+                <div style="position:relative; display:flex; align-items:center;">
+                  <input type="password" id="editStaffConfirmPassword" class="scan-input" placeholder="Confirm password" maxlength="32" style="padding-right:34px; width:100%;">
+                  <button type="button" onclick="togglePinVisibility('editStaffConfirmPassword', this)" title="Show/Hide" style="position:absolute; right:8px; background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer;">👁️</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-action-secondary" onclick="closeEditStaffModal()">Cancel</button>
+          <button type="submit" class="btn-action-primary" id="btnSaveStaffEdit">Save Changes</button>
         </div>
       </form>
     </div>
@@ -1174,32 +1276,53 @@
 
   <!-- MODAL 6: ADMIN LOGIN MODAL (AUTHENTIC SHOPFAST DARK THEME) -->
   <div class="modal-overlay" id="adminLoginModal" style="display:none; background:rgba(7, 13, 30, 0.95);">
-    <div class="login-card">
+    <div class="login-card" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a href="/shop" style="color:#94A3B8; text-decoration:none; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">← Customer Shop</a>
+          <span style="color:#334155;">•</span>
+          <a href="/" style="color:#94A3B8; text-decoration:none; font-size:12px; font-weight:700;">Store Landing</a>
+        </div>
+        <a href="/staff" style="color:#60A5FA; text-decoration:none; font-size:12px; font-weight:700;">Staff Login →</a>
+      </div>
       <div style="text-align:center; margin-bottom:20px;">
         <div style="font-size:32px; margin-bottom:6px;">⚡</div>
-        <h2 style="font-size:20px; font-weight:800; color:white;">Store Administrator Portal</h2>
-        <p style="font-size:12px; color:#94A3B8; margin-top:2px;">Centralized Supermarket POS Orchestration</p>
+        <div style="font-size:12px; font-weight:900; letter-spacing:1px; color:#FF5500; text-transform:uppercase;">SHOPFAST</div>
+        <h2 style="font-size:22px; font-weight:800; color:white; margin:4px 0 2px;">Administrator Login</h2>
+        <div style="font-size:13px; font-weight:700; color:#F59E0B; margin-bottom:4px;">Store Administrator Portal</div>
+        <p style="font-size:12.5px; color:#94A3B8; margin-top:2px;">Store-wide management &amp; central POS orchestration</p>
       </div>
       <form onsubmit="handleAdminLoginSubmit(event)">
-        <div id="adminLoginError" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:10px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
+        <div id="adminLoginError" style="display:none; background:rgba(220, 38, 38, 0.2); border:1px solid #DC2626; color:#FCA5A5; padding:10px 12px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
         
         <div style="margin-bottom:14px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Administrator Username</label>
-          <input type="text" id="adminUsernameInput" class="scan-input" placeholder="admin" value="admin" style="background:#1B284A; border-color:#2E3F6E; color:white;" required>
+          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Username</label>
+          <input type="text" id="adminUsernameInput" class="scan-input" placeholder="admin" value="admin" style="background:#1B284A; border-color:#2E3F6E; color:white; width:100%;" required autocapitalize="none">
         </div>
 
         <div style="margin-bottom:14px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Security PIN</label>
-          <input type="password" id="adminPinInput" class="scan-input" placeholder="PIN" maxlength="8" style="background:#1B284A; border-color:#2E3F6E; color:white;" required>
+          <label style="display:block; font-size:12px; font-weight:700; color:#94A3B8; margin-bottom:4px;">Password</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="adminPinInput" class="scan-input" placeholder="Enter password or PIN" maxlength="32" style="background:#1B284A; border-color:#2E3F6E; color:white; padding-right:40px; width:100%;" required>
+            <button type="button" onclick="togglePinVisibility('adminPinInput', this)" title="Show/Hide Password" style="position:absolute; right:10px; background:none; border:none; color:#94A3B8; font-size:16px; cursor:pointer;">👁️</button>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:#94A3B8; cursor:pointer;">
+            <input type="checkbox" id="adminRememberMe" style="accent-color:var(--primary); cursor:pointer;">
+            <span>Remember Me</span>
+          </label>
+          <a href="/shop" style="font-size:11.5px; color:#93C5FD; text-decoration:none;">Back to ShopFast</a>
         </div>
 
         <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
-          <span style="display:block; margin-bottom:6px;">Store Administrator Account (PIN: <code>1234</code>):</span>
+          <span style="display:block; margin-bottom:6px;">Store Administrator Credentials (PIN: <code>1234</code>):</span>
           <button type="button" onclick="fillAdminCredentials('admin', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">Quick Fill: admin (PIN: 1234)</button>
         </div>
 
-        <button type="submit" class="btn-action-primary" id="btnAdminLoginSubmit" style="width:100%; padding:12px; justify-content:center;">
-          Authenticate Administrator →
+        <button type="submit" class="btn-action-primary" id="btnAdminLoginSubmit" style="width:100%; padding:12px; justify-content:center; font-size:14px; font-weight:800;">
+          Sign In to Administrator Console →
         </button>
       </form>
     </div>
@@ -1214,7 +1337,6 @@
     const API_BASE = '';
     try {
       localStorage.removeItem('SHOPFAST_TOKEN');
-      sessionStorage.removeItem('SHOPFAST_ADMIN_PENDING_TOKEN');
     } catch (_) {}
     let authToken = localStorage.getItem('SHOPFAST_ADMIN_TOKEN') || null;
     if (authToken === 'undefined' || authToken === 'null' || !authToken) {
@@ -1703,19 +1825,27 @@
         const staffList = await apiRequest('/api/v1/admin/staff');
         state.staffCache = staffList;
         const tbody = document.getElementById('staffAccountsTableBody');
-        tbody.innerHTML = staffList.map(s => `
+        if (!staffList || staffList.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">No staff accounts found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = staffList.map((s, idx) => `
           <tr>
-            <td><strong style="font-family:var(--font-mono);">${s.username}</strong></td>
-            <td>${s.display_name}</td>
+            <td>
+              <div style="font-weight:700; color:var(--text-main);">Staff ${s.counter_number || String(idx + 1).padStart(2, '0')}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${s.display_name || ''}</div>
+            </td>
+            <td><strong style="font-family:var(--font-mono); color:var(--text-main); font-size:13.5px;">${s.username}</strong></td>
             <td><strong style="color:var(--primary); font-family:var(--font-mono);">Counter ${s.counter_number || '--'}</strong></td>
-            <td><span style="text-transform:uppercase; font-size:11px; font-weight:700; color:var(--text-muted);">${s.role}</span></td>
-            <td><span class="status-badge ${s.is_active ? 'open' : 'closed'}">${s.is_active ? 'ACTIVE' : 'DISABLED'}</span></td>
-            <td style="font-size:12px; color:var(--text-muted);">${new Date(s.created_at).toLocaleDateString()}</td>
+            <td><span class="status-badge ${s.is_active ? 'open' : 'closed'}">${s.is_active ? 'Active' : 'Disabled'}</span></td>
             <td style="text-align:right;">
-              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openResetPinModal('${s.id}', '${s.username}')">Reset PIN</button>
-              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; ${s.is_active ? 'color:var(--red);' : 'color:var(--green);'}" onclick="toggleStaffActive('${s.id}', ${!s.is_active})">
-                ${s.is_active ? 'Disable' : 'Enable'}
-              </button>
+              <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openEditStaffModal('${s.id}')">✏️ Edit</button>
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openResetPinModal('${s.id}', '${s.username}')">🔑 Reset Password</button>
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; ${s.is_active ? 'color:var(--red); border-color:rgba(239,68,68,0.3);' : 'color:var(--green); border-color:rgba(16,185,129,0.3);'}" onclick="toggleStaffActive('${s.id}', ${!s.is_active})">
+                  ${s.is_active ? 'Deactivate' : 'Activate'}
+                </button>
+              </div>
             </td>
           </tr>
         `).join('');
@@ -1725,6 +1855,11 @@
     }
 
     function openAddStaffModal() {
+      const errEl = document.getElementById('addStaffError');
+      if (errEl) errEl.style.display = 'none';
+      document.getElementById('newStaffDisplayName').value = '';
+      document.getElementById('newStaffUsername').value = '';
+      document.getElementById('newStaffPin').value = '';
       document.getElementById('addStaffModal').style.display = 'flex';
     }
     function closeAddStaffModal() {
@@ -1733,11 +1868,15 @@
 
     async function handleAddStaffSubmit(e) {
       e.preventDefault();
+      const errEl = document.getElementById('addStaffError');
+      if (errEl) errEl.style.display = 'none';
+
       const body = {
         username: document.getElementById('newStaffUsername').value.trim(),
         display_name: document.getElementById('newStaffDisplayName').value.trim(),
-        pin: document.getElementById('newStaffPin').value.trim(),
+        password: document.getElementById('newStaffPin').value.trim(),
         counter_number: document.getElementById('newStaffCounter').value,
+        is_active: document.getElementById('newStaffIsActive') ? document.getElementById('newStaffIsActive').value === 'true' : true,
       };
 
       try {
@@ -1749,7 +1888,106 @@
         closeAddStaffModal();
         loadStaffManagementData();
       } catch (err) {
-        showToast(err.message, true);
+        if (errEl) {
+          errEl.textContent = err.message;
+          errEl.style.display = 'block';
+        } else {
+          showToast(err.message, true);
+        }
+      }
+    }
+
+    // Edit Staff Modal Handlers
+    function openEditStaffModal(userId) {
+      const staff = (state.staffCache || []).find(s => String(s.id) === String(userId));
+      if (!staff) return;
+
+      document.getElementById('editStaffId').value = staff.id;
+      document.getElementById('editStaffIdDisplay').textContent = `Staff ${staff.counter_number || staff.id} (#${staff.id})`;
+      document.getElementById('editStaffCurrentCounter').textContent = `Counter ${staff.counter_number || '--'}`;
+      document.getElementById('editStaffDisplayName').value = staff.display_name || '';
+      document.getElementById('editStaffUsername').value = staff.username || '';
+      document.getElementById('editStaffCounter').value = staff.counter_number || '01';
+      document.getElementById('editStaffIsActive').value = String(staff.is_active !== false);
+      document.getElementById('editStaffPassword').value = '';
+      document.getElementById('editStaffConfirmPassword').value = '';
+
+      const errEl = document.getElementById('editStaffError');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+      }
+
+      document.getElementById('editStaffModal').style.display = 'flex';
+    }
+
+    function closeEditStaffModal() {
+      document.getElementById('editStaffModal').style.display = 'none';
+    }
+
+    async function handleEditStaffSubmit(e) {
+      e.preventDefault();
+      const userId = document.getElementById('editStaffId').value;
+      const displayName = document.getElementById('editStaffDisplayName').value.trim();
+      const username = document.getElementById('editStaffUsername').value.trim();
+      const counterNum = document.getElementById('editStaffCounter').value;
+      const isActive = document.getElementById('editStaffIsActive').value === 'true';
+      const password = document.getElementById('editStaffPassword').value;
+      const confirmPassword = document.getElementById('editStaffConfirmPassword').value;
+
+      const errEl = document.getElementById('editStaffError');
+      if (errEl) errEl.style.display = 'none';
+
+      if (password || confirmPassword) {
+        if (password !== confirmPassword) {
+          if (errEl) {
+            errEl.textContent = 'Passwords do not match. Please verify and re-enter.';
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+        if (password.length < 4) {
+          if (errEl) {
+            errEl.textContent = 'New password must be at least 4 characters long.';
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+      }
+
+      const body = {
+        display_name: displayName,
+        username: username,
+        counter_number: counterNum,
+        is_active: isActive
+      };
+      if (password) {
+        body.password = password;
+      }
+
+      const btn = document.getElementById('btnSaveStaffEdit');
+      btn.disabled = true;
+      const originalText = btn.innerHTML;
+      btn.textContent = 'Saving...';
+
+      try {
+        await apiRequest(`/api/v1/admin/staff/${userId}`, {
+          method: 'PUT',
+          body: JSON.stringify(body)
+        });
+        showToast('Staff account updated successfully.');
+        closeEditStaffModal();
+        loadStaffManagementData();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Failed to update staff account.';
+          errEl.style.display = 'block';
+        } else {
+          showToast(err.message, true);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
       }
     }
 
@@ -1757,6 +1995,8 @@
       document.getElementById('resetPinUserId').value = userId;
       document.getElementById('resetPinUsernameDisplay').textContent = username;
       document.getElementById('resetPinInput').value = '';
+      const errEl = document.getElementById('resetPinError');
+      if (errEl) errEl.style.display = 'none';
       document.getElementById('resetPinModal').style.display = 'flex';
     }
     function closeResetPinModal() {
@@ -1766,17 +2006,38 @@
     async function handleResetPinSubmit(e) {
       e.preventDefault();
       const userId = document.getElementById('resetPinUserId').value;
-      const newPin = document.getElementById('resetPinInput').value.trim();
+      const newPassword = document.getElementById('resetPinInput').value.trim();
+      const errEl = document.getElementById('resetPinError');
+      if (errEl) errEl.style.display = 'none';
+
+      if (!newPassword || newPassword.length < 4) {
+        if (errEl) {
+          errEl.textContent = 'Password must be at least 4 characters.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitResetPin');
+      btn.disabled = true;
 
       try {
-        await apiRequest(`/api/v1/admin/staff/${userId}/reset-pin`, {
+        await apiRequest(`/api/v1/admin/staff/${userId}/reset-password`, {
           method: 'POST',
-          body: JSON.stringify({ new_pin: newPin })
+          body: JSON.stringify({ new_password: newPassword })
         });
-        showToast('PIN reset successfully!');
+        showToast('Staff password reset successfully. Active sessions revoked.');
         closeResetPinModal();
+        loadStaffManagementData();
       } catch (err) {
-        showToast(err.message, true);
+        if (errEl) {
+          errEl.textContent = err.message || 'Failed to reset password.';
+          errEl.style.display = 'block';
+        } else {
+          showToast(err.message, true);
+        }
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -1786,7 +2047,7 @@
           method: 'PATCH',
           body: JSON.stringify({ is_active: newActive })
         });
-        showToast(`Staff member ${newActive ? 'activated' : 'disabled'}.`);
+        showToast(`Staff member ${newActive ? 'activated' : 'deactivated'}.`);
         loadStaffManagementData();
       } catch (err) {
         showToast(err.message, true);
@@ -1817,6 +2078,18 @@
     }
 
     // Login & Logout
+    function togglePinVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      if (el.type === 'password') {
+        el.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        el.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+
     function showAdminLoginModal(errMsg = '') {
       const modal = document.getElementById('adminLoginModal');
       const errEl = document.getElementById('adminLoginError');
@@ -1825,6 +2098,12 @@
         errEl.style.display = 'block';
       } else {
         errEl.style.display = 'none';
+      }
+      if (localStorage.getItem('SHOPFAST_ADMIN_REMEMBER') === '1') {
+        const savedUser = localStorage.getItem('SHOPFAST_ADMIN_SAVED_USER');
+        if (savedUser) document.getElementById('adminUsernameInput').value = savedUser;
+        const rem = document.getElementById('adminRememberMe');
+        if (rem) rem.checked = true;
       }
       modal.style.display = 'flex';
     }
@@ -1857,8 +2136,15 @@
 
         authToken = res.token || res.access_token;
         localStorage.setItem('SHOPFAST_ADMIN_TOKEN', authToken);
-        localStorage.removeItem('SHOPFAST_TOKEN');
-        sessionStorage.removeItem('SHOPFAST_ADMIN_PENDING_TOKEN');
+
+        const rememberMe = document.getElementById('adminRememberMe');
+        if (rememberMe && rememberMe.checked) {
+          localStorage.setItem('SHOPFAST_ADMIN_REMEMBER', '1');
+          localStorage.setItem('SHOPFAST_ADMIN_SAVED_USER', u);
+        } else {
+          localStorage.removeItem('SHOPFAST_ADMIN_REMEMBER');
+          localStorage.removeItem('SHOPFAST_ADMIN_SAVED_USER');
+        }
 
         if (res.role !== 'store_admin') {
           authToken = null;
@@ -1869,8 +2155,14 @@
         document.getElementById('adminLoginModal').style.display = 'none';
         initAdminPortal();
       } catch (err) {
+        let msg = err.message || 'Authentication failed.';
+        if (err.status === 401) {
+          msg = 'Invalid username or password.';
+        } else if (err.status === 403) {
+          msg = err.message || 'Account is inactive. Please contact store management.';
+        }
         const errEl = document.getElementById('adminLoginError');
-        errEl.textContent = err.message;
+        errEl.textContent = msg;
         errEl.style.display = 'block';
       } finally {
         adminLoginInFlight = false;
@@ -1883,9 +2175,9 @@
       const currentToken = authToken;
       authToken = null;
       localStorage.removeItem('SHOPFAST_ADMIN_TOKEN');
-      localStorage.removeItem('SHOPFAST_TOKEN');
       if (state.ws) {
         try { state.ws.close(); } catch (_) {}
+        state.ws = null;
       }
       if (currentToken) {
         try {
@@ -1898,7 +2190,7 @@
           });
         } catch (_) {}
       }
-      window.location.href = '/';
+      showAdminLoginModal('You have been logged out.');
     }
 
     // Boot

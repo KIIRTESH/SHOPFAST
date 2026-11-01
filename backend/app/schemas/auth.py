@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from typing import Optional, Literal
 
 
@@ -36,13 +36,23 @@ class RegisterRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     username: str
-    pin: str
+    pin: Optional[str] = None
+    password: Optional[str] = None
     portal: Optional[Literal["customer", "staff", "admin"]] = None
 
     @field_validator("username")
     @classmethod
     def normalize_username(cls, v: str) -> str:
         return v.strip().lower()
+
+    @model_validator(mode="after")
+    def resolve_secret(self):
+        secret = self.password or self.pin
+        if not secret:
+            raise ValueError("Password or PIN is required.")
+        self.pin = str(secret).strip()
+        self.password = self.pin
+        return self
 
 
 class AuthResponse(BaseModel):

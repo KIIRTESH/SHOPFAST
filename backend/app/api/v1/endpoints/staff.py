@@ -15,7 +15,14 @@ from app.schemas.admin import (
     AdminDiscrepancyActionRequest,
     AdminTransactionSummary,
 )
-from app.core.auth import require_staff, validate_counter_access, is_store_admin
+from app.core.auth import (
+    require_staff,
+    validate_counter_access,
+    is_store_admin,
+    verify_pin,
+    create_pin_hash,
+)
+from app.schemas.auth import ChangePinRequest
 from app.services.admin_service import admin_service
 from app.services.queue_service import queue_service
 
@@ -297,3 +304,51 @@ async def staff_discrepancy_action(
         await db.refresh(order)
 
     return await admin_service._build_order_detail(db, order)
+
+
+@router.get("/orders/{order_number}", response_model=AdminOrderVerificationDetail)
+async def get_staff_order_detail(
+    order_number: str,
+    current_user: User = Depends(require_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Retrieve order verification detail and receipt breakdown strictly for the staff counter.
+    """
+    eff_counter = await validate_counter_access(current_user, db=db)
+    try:
+        detail = await admin_service.lookup_order(
+            db=db,
+            token_or_number=order_number,
+            counter_number=eff_counter
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+    if not detail:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Order '{order_number}' not found."
+        )
+    return detail
+
+
+@router.post("/change-pin")
+async def staff_change_pin(
+    payload: ChangePinRequest,
+    current_user: User = Depends(require_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """Secure PIN change for authenticated staff member."""
+    if not verify_pin(payload.current_pin, current_user.pin_hash, current_user.pin_salt):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current PIN is incorrect."
+        )
+
+    new_hash, new_salt = create_pin_hash(payload.new_pin)
+    current_user.pin_hash = new_hash
+    current_user.pin_salt = new_salt
+    await db.commit()
+    return {"message": "PIN updated successfully."}
+
