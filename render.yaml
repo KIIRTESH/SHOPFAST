@@ -1,12 +1,9 @@
-databases:
-  - name: fastshop-postgres
-    plan: free
-    databaseName: fastshop
-    user: fastshop
-
+# Use one external free PostgreSQL database (recommended: Neon, no 30-day expiry).
+# Render's free PostgreSQL expires after 30 days and is permanently deleted 14 days later.
+# Enter DATABASE_URL, INITIAL_ADMIN_USERNAME, and INITIAL_ADMIN_PIN manually in the Render dashboard.
 services:
   - type: web
-    name: fastshop
+    name: SHOPFAST
     env: python
     plan: free
     buildCommand: pip install -r requirements.txt
@@ -20,9 +17,13 @@ services:
         value: production
       - key: DEBUG
         value: "false"
+      - key: ALLOW_DEFAULT_CREDENTIALS
+        value: "false"
       - key: DATABASE_URL
-        fromDatabase:
-          name: fastshop-postgres
-          property: connectionString
+        sync: false
+      - key: INITIAL_ADMIN_USERNAME
+        sync: false
+      - key: INITIAL_ADMIN_PIN
+        sync: false
       - key: CORS_ORIGINS
-        value: "https://fastshop.onrender.com"
+        value: "https://shopfast-wx6m.onrender.com"

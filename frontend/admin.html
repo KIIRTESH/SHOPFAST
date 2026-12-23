@@ -1316,10 +1316,18 @@
           <a href="/shop" style="font-size:11.5px; color:#93C5FD; text-decoration:none;">Back to ShopFast</a>
         </div>
 
-        <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
-          <span style="display:block; margin-bottom:6px;">Store Administrator Credentials (PIN: <code>1234</code>):</span>
-          <button type="button" onclick="fillAdminCredentials('admin', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">Quick Fill: admin (PIN: 1234)</button>
+        <div id="adminDevQuickFill" style="display:none; font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
+          <span style="display:block; margin-bottom:6px;">Dev Store Admin Helper:</span>
+          <button type="button" onclick="fillAdminCredentials('admin', '1234')" style="background:#1B284A; border:1px solid #2E3F6E; color:#93C5FD; padding:4px 8px; border-radius:4px; font-size:11px; cursor:pointer;">Quick Fill: admin</button>
         </div>
+        <script>
+          fetch('/health').then(r => r.ok ? r.json() : null).then(d => {
+            if (d && d.environment === 'development') {
+              const el = document.getElementById('adminDevQuickFill');
+              if (el) el.style.display = 'block';
+            }
+          }).catch(() => {});
+        </script>
 
         <button type="submit" class="btn-action-primary" id="btnAdminLoginSubmit" style="width:100%; padding:12px; justify-content:center; font-size:14px; font-weight:800;">
           Sign In to Administrator Console →
@@ -1463,6 +1471,11 @@
         state.ws = new WebSocket(wsUrl);
         state.ws.onopen = () => {
           document.getElementById('adminWsStatus').textContent = 'Online';
+          // Reload current state after connect/reconnect so missed events are recovered
+          loadOverviewData();
+          if (document.getElementById('tab-transactions')?.classList.contains('active')) loadTransactionsData();
+          if (document.getElementById('tab-counters')?.classList.contains('active')) loadCountersMonitorData();
+          if (document.getElementById('tab-catalog')?.classList.contains('active')) loadCatalogData();
         };
         state.ws.onmessage = (event) => {
           try {
@@ -1497,6 +1510,14 @@
         }
       } else if (msg.event === 'COUNTER_STATUS_CHANGED') {
         loadOverviewData();
+        if (document.getElementById('tab-counters')?.classList.contains('active')) {
+          loadCountersMonitorData();
+        }
+      } else if (msg.event === 'TRANSACTION_UPDATED') {
+        loadOverviewData();
+        if (document.getElementById('tab-transactions')?.classList.contains('active')) {
+          loadTransactionsData();
+        }
         if (document.getElementById('tab-counters')?.classList.contains('active')) {
           loadCountersMonitorData();
         }

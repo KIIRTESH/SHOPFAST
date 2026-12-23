@@ -43,6 +43,37 @@ async def _get_user_from_token(token: Optional[str]) -> Tuple[bool, Optional[Use
         return True, user
 
 
+async def _authorize_counter_ws(token: Optional[str], counter_number: str) -> bool:
+    """Allow store_admin on any counter, or staff/counter-admin on their own counter only."""
+    has_token, user = await _get_user_from_token(token)
+    if not has_token or not user:
+        return False
+    if user.role == "store_admin":
+        return True
+    if user.role in ("admin", "staff"):
+        return bool(user.counter_number and user.counter_number == counter_number)
+    return False
+
+
+async def _authorize_order_ws(token: Optional[str], order_number: str) -> bool:
+    """Allow order owner, assigned counter staff, or store_admin."""
+    has_token, user = await _get_user_from_token(token)
+    if not has_token or not user:
+        return False
+    if user.role == "store_admin":
+        return True
+
+    from app.models.order import Order
+    async with AsyncSession(engine) as db:
+        res = await db.execute(select(Order).where(Order.order_number == order_number))
+        order = res.scalars().first()
+    if not order:
+        return False
+    if user.role in ("admin", "staff"):
+        return bool(user.counter_number and order.assigned_counter_number == user.counter_number)
+    return order.user_id == user.id
+
+
 @router.websocket("/ws/counter/{counter_number}")
 async def counter_websocket_endpoint(
     websocket: WebSocket,
@@ -50,23 +81,13 @@ async def counter_websocket_endpoint(
     token: Optional[str] = Query(None)
 ):
     """
-    Real-time WebSocket connection for Counter POS screens and queue monitors.
-    Subscribes the client to events for a specific counter (e.g. '03').
-    Enforces that staff cannot subscribe to another counter's stream.
+    Real-time WebSocket connection for Counter POS screens.
+    Requires authenticated staff assigned to this counter, or store_admin.
     """
-    # Authorization check if staff token provided
-    has_token, user = await _get_user_from_token(token)
-    if has_token:
-        if not user:
-            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-            return
-        if user.role in ("admin", "staff") and user.role != "store_admin":
-            if user.counter_number and user.counter_number != counter_number:
-                logger.warning(
-                    f"Staff {user.username} (Counter {user.counter_number}) denied WS subscription to Counter {counter_number}"
-                )
-                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-                return
+    if not await _authorize_counter_ws(token, counter_number):
+        logger.warning(f"Unauthorized WS subscription attempt to Counter {counter_number}")
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
 
     channel = f"counter:{counter_number}"
     await ws_manager.connect(websocket, channel)
@@ -88,7 +109,13 @@ async def store_overview_websocket(
     websocket: WebSocket,
     token: Optional[str] = Query(None)
 ):
-    """Global WebSocket feed for store digital signage and dashboards."""
+    """Authenticated WebSocket feed for store-wide catalog, stock, and counter open/closed updates."""
+    has_token, user = await _get_user_from_token(token)
+    if not has_token or not user:
+        logger.warning("Unauthorized attempt to connect to /ws/store-overview")
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
     channel = "global"
     await ws_manager.connect(websocket, channel)
     try:
@@ -129,9 +156,15 @@ async def admin_websocket_endpoint(
 @router.websocket("/ws/order/{order_number}")
 async def order_websocket_endpoint(
     websocket: WebSocket,
-    order_number: str
+    order_number: str,
+    token: Optional[str] = Query(None)
 ):
-    """Real-time customer tracking feed for a specific order."""
+    """Real-time customer tracking feed for a specific order (owner, assigned staff, or store_admin)."""
+    if not await _authorize_order_ws(token, order_number):
+        logger.warning(f"Unauthorized attempt to connect to /ws/order/{order_number}")
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
     channel = f"order:{order_number}"
     await ws_manager.connect(websocket, channel)
     try:
@@ -154,7 +187,7 @@ async def generic_ws_router(
     """
     Unified WebSocket endpoint supporting query parameters:
     ?counter_number=01&token=...
-    ?order_number=FS-XXXX
+    ?order_number=FS-XXXX&token=...
     ?channel=admin&token=...
     """
     target_channel = "global"
@@ -166,18 +199,20 @@ async def generic_ws_router(
             return
         target_channel = "admin"
     elif counter_number:
-        has_token, user = await _get_user_from_token(token)
-        if has_token:
-            if not user:
-                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-                return
-            if user.role in ("admin", "staff") and user.role != "store_admin":
-                if user.counter_number and user.counter_number != counter_number:
-                    await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-                    return
+        if not await _authorize_counter_ws(token, counter_number):
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
         target_channel = f"counter:{counter_number}"
     elif order_number:
+        if not await _authorize_order_ws(token, order_number):
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
         target_channel = f"order:{order_number}"
+    else:
+        has_token, user = await _get_user_from_token(token)
+        if not has_token or not user:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
 
     await ws_manager.connect(websocket, target_channel)
     try:

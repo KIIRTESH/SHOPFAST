@@ -822,8 +822,10 @@ async def refund_transaction(
             )
         )
 
-    await ws_manager.broadcast_global(
-        WebSocketMessage(
+    await ws_manager.broadcast_order_event(
+        order_number=order.order_number,
+        counter_number=order.assigned_counter_number,
+        message=WebSocketMessage(
             event="TRANSACTION_UPDATED",
             counter_number=order.assigned_counter_number,
             data={

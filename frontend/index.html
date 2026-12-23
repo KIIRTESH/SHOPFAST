@@ -285,10 +285,13 @@
       flex-shrink: 0;
     }
 
-    @media (max-width: 380px) {
+    @media (max-width: 400px) {
       .top-header {
-        padding-left: 12px;
-        padding-right: 16px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      .header-actions {
+        gap: 4px;
       }
       .brand-logo {
         font-size: 18px;
@@ -298,12 +301,19 @@
         font-size: 19px;
       }
       .store-pill {
-        max-width: 125px;
-        padding: 5px 7px;
-        font-size: 12px;
+        max-width: 112px;
+        padding: 5px 6px;
+        font-size: 11.5px;
       }
       .store-pill #storeNameText {
-        max-width: 65px;
+        max-width: 60px;
+      }
+      #headerAuthText {
+        display: none;
+      }
+      .header-auth-pill {
+        padding: 6px 9px;
+        min-height: 36px;
       }
       .header-icon-btn {
         min-width: 36px;
@@ -1302,13 +1312,13 @@
     }
 
     .stepper-btn {
-      width: 32px;
-      height: 30px;
+      width: 40px;
+      height: 40px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 17px;
       color: var(--text-main);
       cursor: pointer;
     }
@@ -1343,11 +1353,11 @@
     }
 
     .item-delete-cross {
-      font-size: 14px;
+      font-size: 15px;
       color: var(--text-subtle);
       cursor: pointer;
-      min-width: 28px;
-      min-height: 28px;
+      min-width: 36px;
+      min-height: 36px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1373,12 +1383,12 @@
         gap: 8px;
       }
       .stepper-btn {
-        width: 28px;
-        height: 28px;
+        width: 36px;
+        height: 36px;
       }
       .stepper-val {
         min-width: 24px;
-        font-size: 12px;
+        font-size: 12.5px;
       }
       .cart-item-name {
         font-size: 13px;
@@ -2339,22 +2349,22 @@
     /* Floating Quick Nav Pill Bar with Sliding Dynamic Highlight */
     .quick-demo-bar {
       position: fixed;
-      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 100;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: var(--radius-full);
-      padding: 3px 4px;
+      padding: 4px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 2px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-      max-width: calc(100vw - 20px);
-      width: max-content;
+      width: min(calc(100vw - 16px), 456px);
       overflow: hidden;
       isolation: isolate;
     }
@@ -2365,10 +2375,10 @@
 
     .nav-indicator-pill {
       position: absolute;
-      top: 3px;
+      top: 4px;
       left: 0;
 
-      height: calc(100% - 6px);
+      height: calc(100% - 8px);
       width: 0;
       background: var(--primary);
       border-radius: var(--radius-full);
@@ -2384,14 +2394,17 @@
     .quick-demo-bar button.nav-btn {
       position: relative;
       z-index: 2;
-      color: #94A3B8;
+      flex: 1;
+      color: #CBD5E1;
       font-size: 11px;
       font-weight: 700;
-      padding: 5px 9px;
+      padding: 6px 4px;
       border-radius: var(--radius-full);
       white-space: nowrap;
-      min-height: 30px;
+      min-height: 44px;
       display: inline-flex;
+      flex-direction: column;
+      gap: 1px;
       align-items: center;
       justify-content: center;
       background: transparent;
@@ -2401,13 +2414,62 @@
       letter-spacing: -0.01em;
     }
 
+    .quick-demo-bar button.nav-btn .nav-ico {
+      font-size: 15px;
+      line-height: 1;
+    }
+
     @media (max-width: 380px) {
       .quick-demo-bar button.nav-btn {
-        padding: 4px 7px;
+        padding: 4px 2px;
         font-size: 10px;
-        min-height: 28px;
+        min-height: 44px;
       }
     }
+
+    .dev-only { display: none !important; }
+    body.env-dev .dev-only { display: flex !important; }
+    body.env-dev .demo-shelf-card.dev-only { display: block !important; }
+    body.env-dev button.dev-only { display: inline-flex !important; }
+
+    .offline-banner {
+      display: none;
+      background: #FEF2F2;
+      color: #991B1B;
+      border-bottom: 1px solid #FECACA;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .offline-banner.show { display: block; }
+
+    .demo-payment-badge {
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 10px 0;
+      text-align: center;
+    }
+
+    .scanner-feedback-card {
+      display: none;
+      padding: 10px 12px;
+      margin: 6px 0 8px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scanner-feedback-card.show { display: flex; }
+    .scanner-feedback-card.error { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+    .scanner-feedback-card.warn { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
 
     .quick-demo-bar button.nav-btn:hover {
       color: #FFFFFF;
@@ -3351,8 +3413,8 @@
       <div class="drawer-nav-item" onclick="closeDrawer(); openMallModal();">
         <span class="nav-icon">🏬</span> Switch Mall Location
       </div>
-      <div class="drawer-nav-item" onclick="closeDrawer(); openVisualBarcodesModal();">
-        <span class="nav-icon">📱</span> Product Barcodes Sheet
+      <div class="drawer-nav-item dev-only" onclick="closeDrawer(); openVisualBarcodesModal();">
+        <span class="nav-icon">📱</span> Product Barcodes Sheet (Dev)
       </div>
       <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/';">
         <span class="nav-icon">🌐</span> Store Landing Showcase
@@ -3406,9 +3468,9 @@
           🛍️ Continue as Guest Shopper (Scan First)
         </button>
 
-        <div style="display:flex; justify-content:center; gap:6px; margin:8px 0;">
-          <span style="font-size:11px; color:var(--text-muted);">Sample login:</span>
-          <button type="button" onclick="fillCustomerDemoCreds()" style="font-size:11px; color:#2563EB; background:none; border:none; cursor:pointer; font-weight:700; text-decoration:underline;">Sample Customer (customer/1234)</button>
+        <div class="dev-only" style="justify-content:center; gap:6px; margin:8px 0;">
+          <span style="font-size:11px; color:var(--text-muted);">Dev helper:</span>
+          <button type="button" onclick="fillCustomerDemoCreds()" style="font-size:11px; color:#2563EB; background:none; border:none; cursor:pointer; font-weight:700; text-decoration:underline;">Fill Sample Customer</button>
         </div>
 
         <div class="auth-switch-row">New shopper? <a onclick="showRegisterForm()">Create account</a></div>
@@ -3517,6 +3579,11 @@
         </button>
       </div>
     </header>
+
+    <!-- Offline Banner -->
+    <div id="offlineBanner" class="offline-banner" role="alert">
+      Offline — check your connection. Changes will sync when you are back online.
+    </div>
 
     <!-- Main Screen Content Flow -->
     <main class="screen-content">
@@ -3630,12 +3697,12 @@
           <button class="mall-loc-switch-btn">Switch ▾</button>
         </div>
 
-        <!-- Everyday Store Essentials -->
-        <div class="demo-shelf-card">
+        <!-- Everyday Store Essentials (dev-only helper shelf) -->
+        <div class="demo-shelf-card dev-only">
           <div class="demo-shelf-header">
             <div>
-              <div class="demo-shelf-title">⚡ Everyday Store Essentials</div>
-              <div class="demo-shelf-sub">Quick-add popular grocery staples or test self-checkout</div>
+              <div class="demo-shelf-title">⚡ Quick-Add Catalog (Dev)</div>
+              <div class="demo-shelf-sub">Visible only in development mode</div>
             </div>
             <button class="demo-sheet-link-btn" onclick="openVisualBarcodesModal()">Sample Barcodes 📱</button>
           </div>
@@ -3694,7 +3761,7 @@
         <div class="screen-title-row" style="align-items:center; margin-bottom:8px;">
           <h2 class="screen-title" style="margin:0; font-size:18px; font-weight:800; letter-spacing:-0.02em;">Scan Barcode</h2>
           <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" class="pill-tag" onclick="openVisualBarcodesModal()" style="cursor:pointer; background:white; font-weight:700; border-color:var(--border-strong); padding:4px 10px; font-size:11.5px;" title="View sample barcodes sheet">
+            <button type="button" class="pill-tag dev-only" onclick="openVisualBarcodesModal()" style="cursor:pointer; background:white; font-weight:700; border-color:var(--border-strong); padding:4px 10px; font-size:11.5px;" title="View sample barcodes sheet">
               📱 Barcodes
             </button>
           </div>
@@ -3734,8 +3801,14 @@
 
           <!-- Manual / Scanner Gun Barcode Entry -->
           <div class="manual-barcode-box" style="margin: 8px 0 6px; display: flex; gap: 8px; align-items: center;">
-            <input type="text" id="manualBarcodeInput" placeholder="Or enter barcode (e.g. 8901058003765)..." style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border-strong); font-size:12.5px; font-family:var(--font-mono); background:white; color:var(--text-main);" onkeydown="if(event.key==='Enter') submitManualBarcode()">
-            <button type="button" onclick="submitManualBarcode()" class="btn-orange" style="padding:9px 14px; border-radius:10px; font-weight:700; font-size:12px; background:var(--primary); color:white; border:none; cursor:pointer; white-space:nowrap; box-shadow:var(--shadow-sm);">+ Add</button>
+            <input type="text" id="manualBarcodeInput" placeholder="Enter barcode manually..." style="flex:1; min-height:44px; padding:10px 12px; border-radius:10px; border:1px solid var(--border-strong); font-size:13px; font-family:var(--font-mono); background:white; color:var(--text-main);" onkeydown="if(event.key==='Enter') submitManualBarcode()">
+            <button type="button" onclick="submitManualBarcode()" class="btn-orange" style="min-height:44px; padding:10px 16px; border-radius:10px; font-weight:700; font-size:13px; background:var(--primary); color:white; border:none; cursor:pointer; white-space:nowrap; box-shadow:var(--shadow-sm);">+ Add</button>
+          </div>
+
+          <!-- Persistent Scanner Feedback (unknown barcode, out of stock, offline, camera error) -->
+          <div id="scannerFeedbackCard" class="scanner-feedback-card" role="status">
+            <span id="scannerFeedbackText"></span>
+            <button type="button" id="scannerFeedbackAction" style="font-size:12px; font-weight:800; color:inherit; text-decoration:underline; white-space:nowrap;" onclick="openManualSearchModal()">Search</button>
           </div>
 
           <!-- Floating "ADDED TO CART" Notification (Appears on scan) -->
@@ -3768,11 +3841,11 @@
             </div>
 
             <div style="display:flex; align-items:center; gap:8px;">
-              <button class="btn-scan-item-sub" onclick="simulateRandomScan()" title="Quick sample item for testing" style="min-height:36px; padding:6px 12px; font-size:12px; border-radius:8px;">
-                <span class="plus">⊕</span> Quick Add
+              <button class="btn-scan-item-sub dev-only" onclick="simulateRandomScan()" title="Quick sample item for testing" style="min-height:44px; padding:6px 12px; font-size:12px; border-radius:8px;">
+                <span class="plus">⊕</span> Dev Add
               </button>
 
-              <button class="btn-view-cart-cta" onclick="navigateTo('screen-cart')" style="min-height:36px; padding:6px 14px; font-size:12.5px; border-radius:8px;">
+              <button class="btn-view-cart-cta" onclick="navigateTo('screen-cart')" style="min-height:44px; padding:8px 16px; font-size:13px; border-radius:8px;">
                 Cart <span>→</span>
               </button>
             </div>
@@ -3787,8 +3860,17 @@
         <div class="screen-title-row" style="align-items:center;">
           <h2 class="screen-title" style="margin:0;">Review Your Cart</h2>
           <div class="pill-tag" style="background:#ECFDF5; color:#166534; border-color:#BBF7D0;">
-            🛒 <span id="cartScreenCountBadge">3 Items</span>
+            🛒 <span id="cartScreenCountBadge">0 Items</span>
           </div>
+        </div>
+
+        <div id="cartLoadingState" style="display:none; text-align:center; padding:18px; color:var(--text-muted); font-size:13px;">
+          <div class="loading-spinner" style="margin:0 auto 8px;"></div>
+          Syncing cart with server...
+        </div>
+        <div id="cartSyncError" class="scanner-feedback-card error" style="margin-bottom:12px;">
+          <span id="cartSyncErrorText"></span>
+          <button type="button" onclick="rehydrateCart()" style="font-weight:800; color:inherit; text-decoration:underline;">Retry</button>
         </div>
 
         <!-- Active Fast-Pass Notification Banner in Cart -->
@@ -3830,8 +3912,8 @@
               <div class="choice-card-left">
                 <div class="choice-icon-circle white-orange">⚡</div>
                 <div>
-                  <div class="choice-main-text">Continue with ShopFast Express</div>
-                  <div class="choice-sub-text">All packaged items are scanned & ready for digital payment</div>
+                  <div class="choice-main-text">Review &amp; Pay (Demo Payment)</div>
+                  <div class="choice-sub-text">No real money is charged — generates express counter pass</div>
                 </div>
               </div>
               <div class="choice-chevron">›</div>
@@ -3862,19 +3944,19 @@
             <div class="detailed-breakdown-box" id="detailedBreakdownBox">
               <div class="breakdown-row">
                 <span>Items Gross Amount:</span>
-                <span id="breakdownGross">₹362.00</span>
+                <span id="breakdownGross">₹0.00</span>
               </div>
               <div class="breakdown-row">
                 <span>Central GST (CGST @ 2.5%):</span>
-                <span id="breakdownCGST">₹9.00</span>
+                <span id="breakdownCGST">₹0.00</span>
               </div>
               <div class="breakdown-row">
                 <span>State GST (SGST @ 2.5%):</span>
-                <span id="breakdownSGST">₹9.00</span>
+                <span id="breakdownSGST">₹0.00</span>
               </div>
               <div class="breakdown-row" style="color:#16A34A;">
                 <span>ShopFast Instant Discount:</span>
-                <span id="breakdownDisc">-₹20.00</span>
+                <span id="breakdownDisc">-₹0.00</span>
               </div>
               <div class="breakdown-row">
                 <span>Convenience / App Fee:</span>
@@ -3885,18 +3967,18 @@
             <div class="summary-line-row">
               <span>Subtotal</span>
               <span id="summarySubtotal"
-                style="font-family:var(--font-mono); font-weight:700; color:var(--text-main);">₹362</span>
+                style="font-family:var(--font-mono); font-weight:700; color:var(--text-main);">₹0</span>
             </div>
 
             <div class="summary-line-row green-discount">
               <span>Discounts</span>
-              <span id="summaryDiscount" style="font-family:var(--font-mono);">-₹20</span>
+              <span id="summaryDiscount" style="font-family:var(--font-mono);">-₹0</span>
             </div>
 
             <div class="summary-line-row">
               <span>Taxes / applicable charges</span>
               <span id="summaryTaxes"
-                style="font-family:var(--font-mono); font-weight:700; color:var(--text-main);">₹18</span>
+                style="font-family:var(--font-mono); font-weight:700; color:var(--text-main);">₹0</span>
             </div>
 
             <div class="summary-divider-dash"></div>
@@ -3906,7 +3988,7 @@
                 <span class="total-main-label">TOTAL</span>
                 <span class="total-sub-label">Incl. of all taxes</span>
               </div>
-              <span class="total-amount-large" id="summaryGrandTotal">₹380</span>
+              <span class="total-amount-large" id="summaryGrandTotal">₹0</span>
             </div>
           </div>
 
@@ -4029,15 +4111,15 @@
             <div class="success-green-left">
               <div class="success-check-badge">✓</div>
               <div>
-                <div class="success-title">Payment Successful</div>
+                <div class="success-title">Demo Payment Complete</div>
                 <div class="success-paid-sum" id="passPaidTotal">₹0 PAID</div>
                 <div class="success-order-meta">
-                  <span id="passItemCount">0 items</span> • Order <b id="passOrderNum">#SF-PENDING</b>
+                  <span id="passItemCount">0 items</span> • Order <b id="passOrderNum">#FS-PENDING</b>
                 </div>
               </div>
             </div>
             <div class="secure-badge-pill">
-              <span>🛡️</span> Secure<br>Transaction
+              <span>🧪</span> Demo<br>Payment
             </div>
           </div>
 
@@ -4299,8 +4381,8 @@
           <button onclick="closePaymentSheet()" style="font-size:20px; color:var(--text-muted); padding:4px;"
             aria-label="Close Payment Modal">✕</button>
         </div>
-        <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Digital payment enables zero-queue
-          Fast-Pass verification.</p>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Select a method to simulate checkout and receive your counter pass.</p>
+        <div class="demo-payment-badge">DEMO PAYMENT — Real payments are disabled. No money is charged.</div>
 
         <div class="pay-methods-list">
           <div class="pay-method-option selected" data-method="UPI" onclick="selectPayOption(this)">
@@ -4338,7 +4420,7 @@
         </div>
 
         <button id="btnConfirmPayAction" class="btn-orange-cta" onclick="processCustomerCheckout()">
-          Pay <span id="modalPayTotalAmount">₹380</span> & Generate Fast-Pass →
+          Place Demo Order · <span id="modalPayTotalAmount">₹0</span> →
         </button>
       </div>
     </div>
@@ -4422,41 +4504,40 @@
 
         <div class="receipt-container" id="receiptContentContainer">
           <div style="text-align:center; margin-bottom:10px;">
-            <b style="font-size:14px;" id="receiptStoreName">SAI SUPERMARKET</b><br>
-            <span style="font-size:10px; color:var(--text-muted);">GSTIN: 27AABCS1429B1Z8 • FASTSHOP
-              SELF-CHECKOUT</span>
+            <b style="font-size:14px;" id="receiptStoreName">SHOPFAST</b><br>
+            <span style="font-size:10px; color:#9A3412; font-weight:700;">DEMO PAYMENT RECEIPT — NOT A REAL TAX INVOICE</span>
           </div>
           <div class="receipt-row">
             <span>Order ID:</span>
-            <b id="receiptOrderNum">#SF-78451236</b>
+            <b id="receiptOrderNum">-</b>
           </div>
           <div class="receipt-row">
             <span>Date & Time:</span>
-            <span id="receiptDateTime">30-Aug-2026 09:30 AM</span>
+            <span id="receiptDateTime">-</span>
           </div>
           <div class="receipt-row">
             <span>Assigned Lane:</span>
-            <b id="receiptCounterName">Counter 03 (Express)</b>
+            <b id="receiptCounterName">-</b>
           </div>
           <div style="border-top:1px dashed #CBD5E1; margin:8px 0;"></div>
           <div id="receiptItemsList"></div>
           <div style="border-top:1px dashed #CBD5E1; margin:8px 0;"></div>
           <div class="receipt-row">
             <span>Subtotal:</span>
-            <span id="receiptSubtotal">₹362.00</span>
+            <span id="receiptSubtotal">₹0.00</span>
           </div>
           <div class="receipt-row" style="color:#16A34A;">
             <span>Discount:</span>
-            <span id="receiptDiscount">-₹20.00</span>
+            <span id="receiptDiscount">-₹0.00</span>
           </div>
           <div class="receipt-row">
             <span>CGST + SGST (5%):</span>
-            <span id="receiptTaxes">₹18.00</span>
+            <span id="receiptTaxes">₹0.00</span>
           </div>
           <div class="receipt-row"
             style="font-size:14px; font-weight:800; border-top:1px solid #94A3B8; padding-top:4px; margin-top:4px;">
-            <span>TOTAL PAID:</span>
-            <span id="receiptGrandTotal">₹380.00</span>
+            <span>TOTAL PAID (DEMO):</span>
+            <span id="receiptGrandTotal">₹0.00</span>
           </div>
         </div>
 
@@ -4512,15 +4593,15 @@
     <nav class="quick-demo-bar" id="quickNavPillBar" aria-label="Screen Navigation" onmouseleave="onNavMouseLeave()">
       <div class="nav-indicator-pill" id="navIndicatorPill"></div>
       <button class="nav-btn active" data-screen="screen-user-home" onclick="navigateTo('screen-user-home')"
-        onmouseenter="onNavHover(this)">🏠 Home</button>
+        onmouseenter="onNavHover(this)"><span class="nav-ico">🏠</span><span>Home</span></button>
       <button class="nav-btn" data-screen="screen-scanner" onclick="navigateTo('screen-scanner')"
-        onmouseenter="onNavHover(this)">📷 Scan</button>
+        onmouseenter="onNavHover(this)"><span class="nav-ico">📷</span><span>Scan</span></button>
       <button class="nav-btn" data-screen="screen-cart" onclick="navigateTo('screen-cart')"
-        onmouseenter="onNavHover(this)">🛒 Cart</button>
+        onmouseenter="onNavHover(this)"><span class="nav-ico">🛒</span><span>Cart</span></button>
       <button class="nav-btn" data-screen="screen-success" onclick="navigateTo('screen-success')"
-        onmouseenter="onNavHover(this)">⚡ Fast-Pass</button>
+        onmouseenter="onNavHover(this)"><span class="nav-ico">⚡</span><span>Pass</span></button>
       <button class="nav-btn" data-screen="screen-history" onclick="openHistory()"
-        onmouseenter="onNavHover(this)">🧾 History</button>
+        onmouseenter="onNavHover(this)"><span class="nav-ico">🧾</span><span>History</span></button>
     </nav>
 
     <!-- Global Toast Notification -->
@@ -4623,14 +4704,19 @@
       // Auth
       authToken: localStorage.getItem('SHOPFAST_CUSTOMER_TOKEN') || null,
       user: null,
+      env: 'production',
+      catalog: [],
 
       // Mall Location
       selectedMall: null,
 
       // Cart (source of truth from backend responses)
-      cartId: localStorage.getItem('SHOPFAST_CART_ID') || ('cart_' + Math.random().toString(36).substring(2, 10)),
-      cart: {},          // barcode → {barcode, name, price, icon, qty}
+      cartId: localStorage.getItem('SHOPFAST_CART_ID') || generateCartId(),
+      cart: {},          // barcode → {barcode, name, price, icon, qty, stock_qty}
+      serverTotals: null,
       lastRemovedItem: null,
+      pendingIdempotencyKey: sessionStorage.getItem('SHOPFAST_PENDING_IDEMP_KEY') || null,
+      qrObjectUrls: [],
 
       // Navigation
       currentScreen: 'screen-user-home',
@@ -4653,8 +4739,111 @@
     localStorage.setItem('SHOPFAST_CART_ID', state.cartId);
 
     /* =========================================================================
-       2. API HELPERS
+       2. HELPERS & API
        ========================================================================= */
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    function isGuestUser(user) {
+      return Boolean(user && (!user.username || user.username === 'guest' || user.username.startsWith('guest_')));
+    }
+
+    function generateCartId() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') {
+        return 'cart_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      }
+      return 'cart_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+
+    function getOrCreateCheckoutKey() {
+      if (!state.pendingIdempotencyKey) {
+        state.pendingIdempotencyKey = (window.crypto && typeof crypto.randomUUID === 'function')
+          ? crypto.randomUUID()
+          : ('ord_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12));
+        sessionStorage.setItem('SHOPFAST_PENDING_IDEMP_KEY', state.pendingIdempotencyKey);
+      }
+      return state.pendingIdempotencyKey;
+    }
+
+    function clearPendingCheckoutKey() {
+      state.pendingIdempotencyKey = null;
+      sessionStorage.removeItem('SHOPFAST_PENDING_IDEMP_KEY');
+    }
+
+    function totalItemUnits(items) {
+      if (!Array.isArray(items)) return 0;
+      return items.reduce((s, i) => s + (Number(i.quantity ?? i.qty) || 0), 0);
+    }
+
+    function setCartFromServer(res) {
+      if (!res) return;
+      state.cart = {};
+      if (Array.isArray(res.items)) {
+        res.items.forEach(item => {
+          const barcode = item.product_barcode;
+          state.cart[barcode] = {
+            barcode,
+            id: barcode,
+            name: item.product_name || 'Scanned Item',
+            price: Number(item.unit_price) || 0,
+            icon: item.icon || '📦',
+            qty: Number(item.quantity) || 0,
+            stock_qty: (item.stock_qty !== undefined && item.stock_qty !== null) ? item.stock_qty : 99
+          };
+        });
+      }
+      state.serverTotals = {
+        count: Number(res.item_count) || 0,
+        subtotal: Number(res.subtotal) || 0,
+        discount: Number(res.discount_amount) || 0,
+        taxes: Number(res.tax_amount) || 0,
+        grandTotal: Number(res.total_amount) || 0
+      };
+    }
+
+    async function loadAuthenticatedQrImage(url, containerEl, altText) {
+      if (!containerEl) return;
+      if (!state.authToken) {
+        containerEl.innerHTML = '<div style="color:#94A3B8;font-size:13px">Sign in to view QR</div>';
+        return;
+      }
+      try {
+        const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + state.authToken } });
+        if (!res.ok) throw new Error('QR unavailable');
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        state.qrObjectUrls.push(objectUrl);
+        if (state.qrObjectUrls.length > 6) {
+          URL.revokeObjectURL(state.qrObjectUrls.shift());
+        }
+        containerEl.innerHTML = `<img src="${objectUrl}" class="qr-server-img" alt="${escapeHtml(altText)}">`;
+      } catch (_) {
+        containerEl.innerHTML = '<div style="color:#94A3B8;font-size:13px">QR unavailable</div>';
+      }
+    }
+
+    function setScannerFeedback(kind, text, showSearch = false) {
+      const card = document.getElementById('scannerFeedbackCard');
+      const txt = document.getElementById('scannerFeedbackText');
+      const btn = document.getElementById('scannerFeedbackAction');
+      if (!card || !txt) return;
+      if (!text) {
+        card.className = 'scanner-feedback-card';
+        txt.textContent = '';
+        return;
+      }
+      card.className = `scanner-feedback-card show ${kind}`;
+      txt.textContent = text;
+      if (btn) btn.style.display = showSearch ? 'inline' : 'none';
+    }
+
     function getApiBase() {
       if (window.SHOPFAST_API_BASE) return window.SHOPFAST_API_BASE;
       try {
@@ -4736,6 +4925,7 @@
       state.authToken = token;
       state.user = user;
       localStorage.setItem('SHOPFAST_CUSTOMER_TOKEN', token);
+      if (typeof window._connectStoreWs === 'function') window._connectStoreWs();
     }
 
     function togglePinVisibility(inputId, btn) {
@@ -4751,7 +4941,7 @@
     }
 
     function handleHeaderAuthClick() {
-      if (!state.user || state.user.username === 'guest') {
+      if (!state.user || isGuestUser(state.user)) {
         showAuthScreen(false);
       } else {
         openDrawer();
@@ -4871,6 +5061,7 @@
         onAuthSuccess(res);
       } catch (e) {
         showAuthError('registerError', e.message || 'Registration failed. Please try a different username.');
+      } finally {
         btn.disabled = false;
         btn.textContent = 'Create Account →';
       }
@@ -4900,6 +5091,8 @@
         } catch (_) {}
       }
       state.cart = {};
+      state.serverTotals = null;
+      clearPendingCheckoutKey();
       closeDrawer();
       try {
         history.replaceState({ screenId: 'auth', loggedOut: true }, '', '/shop#login');
@@ -4909,29 +5102,30 @@
     }
 
     async function continueAsGuest() {
-      hideAuthScreen();
       try {
         const res = await apiFetch('/api/v1/auth/guest', { method: 'POST' });
         persistAuth(res.token, res);
         updateDrawerUser(res);
+        hideAuthScreen();
+        render();
+        showToast('Welcome, Guest Shopper! Ready to scan.');
+        return true;
       } catch (e) {
-        console.warn('Guest backend fallback:', e);
-        const fallbackUser = { id: 0, username: 'guest', display_name: 'Guest Shopper', role: 'customer' };
-        state.user = fallbackUser;
-        updateDrawerUser(fallbackUser);
+        showAuthError('loginError', e.message || 'Could not start guest session. Check your connection and try again.');
+        showToast('Guest login failed — please retry');
+        return false;
       }
-      render();
-      showToast('Welcome, Guest Shopper! 🛍️ Ready to scan.');
     }
 
     function fillCustomerDemoCreds() {
+      if (state.env !== 'development') return;
       const u = document.getElementById('loginUsername');
       const p = document.getElementById('loginPin');
       if (u) u.value = 'customer';
       if (p) p.value = '1234';
       const err = document.getElementById('loginError');
       if (err) err.style.display = 'none';
-      showToast('Filled: customer / 1234 — Tap "Log In & Shop"');
+      showToast('Filled demo credentials — Tap "Log In & Shop"');
     }
 
     function confirmResetCart() {
@@ -4985,7 +5179,7 @@
 
     function updateDrawerUser(user) {
       if (!user) return;
-      const isGuest = !user.username || user.username === 'guest';
+      const isGuest = isGuestUser(user);
       const name = isGuest ? 'Guest Shopper' : (user.display_name || user.username);
       const initial = isGuest ? '👤' : name.charAt(0).toUpperCase();
       document.getElementById('drawerUserName').textContent = name;
@@ -5047,6 +5241,13 @@
           gain.gain.setValueAtTime(0.3, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
           osc.start(now); osc.stop(now + 0.4);
+        } else if (type === 'alert') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.setValueAtTime(220, now + 0.1);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
         }
       } catch (e) {}
     }
@@ -5065,11 +5266,14 @@
 
     function calculateTotals() {
       const items = Object.values(state.cart);
+      if (state.serverTotals) {
+        return { items, ...state.serverTotals };
+      }
       const count = items.reduce((s, i) => s + i.qty, 0);
-      const subtotal = items.reduce((s, i) => s + (i.price * i.qty), 0);
-      const discount = subtotal > 50 ? 15 : 0;
-      const taxes = Math.round(subtotal * 0.05);
-      const grandTotal = Math.max(0, subtotal - discount + taxes);
+      const subtotal = round2(items.reduce((s, i) => s + (i.price * i.qty), 0));
+      const discount = count > 0 && subtotal > 50 ? 15.0 : 0.0;
+      const taxes = round2(subtotal * 0.05);
+      const grandTotal = Math.max(0, round2(subtotal + taxes - discount));
       return { items, count, subtotal, discount, taxes, grandTotal };
     }
 
@@ -5311,16 +5515,15 @@
 
         const qrContainer = document.getElementById('qrcodeRenderCanvas');
         if (qrContainer) {
-          const tokenParam = state.authToken ? `?token=${encodeURIComponent(state.authToken)}` : '';
-          qrContainer.innerHTML = `<img
-            src="${API_BASE}/api/v1/orders/${encodeURIComponent(order.order_number)}/qr-image${tokenParam}"
-            class="qr-server-img"
-            alt="Fast-Pass QR Code for order ${order.order_number}"
-            onerror="this.alt='QR unavailable'"
-          >`;
+          loadAuthenticatedQrImage(
+            `${API_BASE}/api/v1/orders/${encodeURIComponent(order.order_number)}/qr-image`,
+            qrContainer,
+            `Fast-Pass QR Code for order ${order.order_number}`
+          );
         }
 
         const total = money(order.total_amount);
+        const unitCount = totalItemUnits(order.items);
         const el_total = document.getElementById('passPaidTotal');
         const el_items = document.getElementById('passItemCount');
         const el_orderNum = document.getElementById('passOrderNum');
@@ -5329,8 +5532,8 @@
         const el_counterTitle = document.getElementById('passCounterTitle');
         const el_waitTime = document.getElementById('passWaitTime');
 
-        if (el_total) el_total.textContent = `${total} PAID`;
-        if (el_items) el_items.textContent = `${order.items ? order.items.length : 1} items`;
+        if (el_total) el_total.textContent = `${total} PAID (DEMO)`;
+        if (el_items) el_items.textContent = `${unitCount} item${unitCount === 1 ? '' : 's'}`;
         if (el_orderNum) el_orderNum.textContent = `#${order.order_number}`;
         if (el_token) el_token.textContent = order.order_number;
         if (el_counter) el_counter.textContent = order.assigned_counter_number || '03';
@@ -5345,7 +5548,7 @@
           const cNumEl = document.getElementById('thanksCounterNum');
           if (cNumEl) cNumEl.textContent = `Counter ${order.assigned_counter_number || '03'}`;
           const itemsEl = document.getElementById('thanksItemsCount');
-          if (itemsEl) itemsEl.textContent = `${order.items ? order.items.length : 1} items`;
+          if (itemsEl) itemsEl.textContent = `${unitCount} item${unitCount === 1 ? '' : 's'}`;
           const amtEl = document.getElementById('thanksTotalAmount');
           if (amtEl) amtEl.textContent = total;
         } else {
@@ -5359,29 +5562,24 @@
     }
 
     async function rehydrateCart() {
-      if (!state.cartId) return;
+      if (!state.cartId || !state.authToken) return;
+      const loadEl = document.getElementById('cartLoadingState');
+      const errEl = document.getElementById('cartSyncError');
+      const errTxt = document.getElementById('cartSyncErrorText');
+      if (loadEl) loadEl.style.display = 'block';
+      if (errEl) errEl.classList.remove('show');
       try {
         const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}`);
-        if (res && res.items && Array.isArray(res.items)) {
-          state.cart = {};
-          res.items.forEach(item => {
-            const barcode = item.product_barcode;
-            const catalogItem = DEMO_CATALOG_ITEMS.find(d => d.barcode === barcode);
-            state.cart[barcode] = {
-              barcode: barcode,
-              name: item.product_name || (catalogItem ? catalogItem.name : 'Scanned Item'),
-              price: item.unit_price || (catalogItem ? catalogItem.price : 0),
-              icon: item.icon || (catalogItem && catalogItem.icon ? catalogItem.icon : '📦'),
-              qty: item.quantity,
-              stock_qty: (item.stock_qty !== undefined && item.stock_qty !== null)
-                ? item.stock_qty
-                : ((catalogItem && catalogItem.stock_qty !== undefined) ? catalogItem.stock_qty : 99)
-            };
-          });
-          render();
-        }
+        setCartFromServer(res);
+        render();
       } catch (err) {
         console.warn('Could not rehydrate cart from server:', err);
+        if (errEl && errTxt) {
+          errTxt.textContent = err.message || 'Could not sync cart with server.';
+          errEl.classList.add('show');
+        }
+      } finally {
+        if (loadEl) loadEl.style.display = 'none';
       }
     }
 
@@ -5399,6 +5597,10 @@
        ========================================================================= */
     async function addProductToCart(product, qtyToAdd = 1) {
       const barcode = product.barcode || product.id;
+      if (!state.authToken) {
+        const ok = await continueAsGuest();
+        if (!ok) return;
+      }
       const availableStock = (product.stock_qty !== undefined)
         ? product.stock_qty
         : (state.cart[barcode]?.stock_qty !== undefined ? state.cart[barcode].stock_qty : 100);
@@ -5407,61 +5609,54 @@
 
       if (availableStock <= 0) {
         showToast(`'${product.name}' is out of stock`);
+        setScannerFeedback('warn', `'${product.name}' is out of stock.`, true);
         playAudioTone('alert');
         return;
       }
       if (currentQty + qtyToAdd > availableStock) {
-        showToast(`Cannot add more than available stock (${availableStock} units in stock)`);
+        showToast(`Only ${availableStock} units of '${product.name}' in stock`);
+        setScannerFeedback('warn', `Stock limit reached (${availableStock} available) for ${product.name}.`, false);
         playAudioTone('alert');
         return;
       }
 
-      if (!state.cart[barcode]) {
-        state.cart[barcode] = {
-          barcode,
-          id: barcode,
-          name: product.name,
-          price: product.price,
-          icon: product.icon || product.emoji || '📦',
-          stock_qty: availableStock,
-          qty: 0
-        };
-      } else {
-        if (product.stock_qty !== undefined) {
-          state.cart[barcode].stock_qty = product.stock_qty;
-        }
-      }
+      const prevCart = JSON.parse(JSON.stringify(state.cart));
+      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
 
-      state.cart[barcode].qty += qtyToAdd;
-      const item = state.cart[barcode];
-      const itemSubtotal = money(item.price * item.qty);
-      playAudioTone('scan');
-
-      const popup = document.getElementById('addedCartNotification');
-      if (popup) {
-        document.getElementById('popupItemTitle').textContent = item.name;
-        document.getElementById('popupItemPrice').innerHTML = `
-          <span style="font-weight:600;">${money(item.price)} × ${item.qty}</span>
-          <span style="display:block; font-size:12px; font-weight:800; color:var(--primary); margin-top:2px;">Subtotal: ${itemSubtotal}</span>
-        `;
-        document.getElementById('popupItemThumbnailBox').innerHTML = `<div class="product-img-box">${item.icon}</div>`;
-        popup.style.display = 'flex';
-        clearTimeout(state.popupTimer);
-        state.popupTimer = setTimeout(() => { popup.style.display = 'none'; }, 3500);
-      }
-
-      showToast(`Added ${item.name} (${item.qty} in cart · Subtotal: ${itemSubtotal}) ✓`);
-      render();
-
-      // Sync with backend (not silently swallowed)
       try {
-        await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items`, {
+        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items`, {
           method: 'POST',
           body: JSON.stringify({ barcode, quantity: qtyToAdd })
         });
+        clearPendingCheckoutKey();
+        setCartFromServer(res);
+        const item = state.cart[barcode] || product;
+        const itemSubtotal = money(item.price * item.qty);
+        playAudioTone('scan');
+        setScannerFeedback('', '');
+
+        const popup = document.getElementById('addedCartNotification');
+        if (popup) {
+          document.getElementById('popupItemTitle').textContent = item.name;
+          document.getElementById('popupItemPrice').innerHTML = `
+            <span style="font-weight:600;">${escapeHtml(money(item.price))} × ${item.qty}</span>
+            <span style="display:block; font-size:12px; font-weight:800; color:var(--primary); margin-top:2px;">Subtotal: ${escapeHtml(itemSubtotal)}</span>
+          `;
+          document.getElementById('popupItemThumbnailBox').innerHTML = `<div class="product-img-box">${escapeHtml(item.icon || '📦')}</div>`;
+          popup.style.display = 'flex';
+          clearTimeout(state.popupTimer);
+          state.popupTimer = setTimeout(() => { popup.style.display = 'none'; }, 3500);
+        }
+
+        showToast(`Added ${item.name} (${item.qty} in cart · ${itemSubtotal}) ✓`);
+        render();
       } catch (err) {
-        console.warn('Backend cart sync error:', err);
-        showToast('Cart sync notice: ' + (err.message || 'Server update issue'), true);
+        state.cart = prevCart;
+        state.serverTotals = prevTotals;
+        render();
+        playAudioTone('alert');
+        setScannerFeedback('error', err.message || 'Could not add item to cart.', false);
+        showToast('Could not add item: ' + (err.message || 'Server error'));
       }
     }
 
@@ -5471,44 +5666,55 @@
       const newQty = item.qty + delta;
 
       if (delta > 0 && item.stock_qty !== undefined && newQty > item.stock_qty) {
-        showToast(`Cannot add more than available stock (${item.stock_qty} in stock)`);
+        showToast(`Only ${item.stock_qty} in stock for ${item.name}`);
         playAudioTone('alert');
         return;
       }
 
-      if (newQty <= 0) {
-        state.lastRemovedItem = { ...state.cart[barcode] };
-        delete state.cart[barcode];
-        showToast(`${state.lastRemovedItem.name} removed`, true);
-      } else {
-        state.cart[barcode].qty = newQty;
-        playAudioTone('scan');
-      }
-      render();
+      const prevCart = JSON.parse(JSON.stringify(state.cart));
+      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
+      const removedSnapshot = newQty <= 0 ? { ...item } : null;
 
       try {
-        await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, {
+        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, {
           method: 'PATCH',
           body: JSON.stringify({ quantity: newQty })
         });
+        clearPendingCheckoutKey();
+        setCartFromServer(res);
+        if (removedSnapshot) {
+          state.lastRemovedItem = removedSnapshot;
+          showToast(`${removedSnapshot.name} removed`, true);
+        } else {
+          playAudioTone('scan');
+        }
+        render();
       } catch (err) {
-        console.warn('Backend cart quantity sync error:', err);
-        showToast('Could not update quantity on server: ' + (err.message || 'Sync failed'), true);
+        state.cart = prevCart;
+        state.serverTotals = prevTotals;
+        render();
+        playAudioTone('alert');
+        showToast('Could not update quantity: ' + (err.message || 'Server error'));
       }
     }
 
     async function deleteCartItem(barcode) {
       if (!state.cart[barcode]) return;
-      state.lastRemovedItem = { ...state.cart[barcode] };
-      const name = state.lastRemovedItem.name;
-      delete state.cart[barcode];
-      showToast(`${name} removed`, true);
-      render();
+      const prevCart = JSON.parse(JSON.stringify(state.cart));
+      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
+      const removedSnapshot = { ...state.cart[barcode] };
       try {
-        await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, { method: 'DELETE' });
+        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, { method: 'DELETE' });
+        clearPendingCheckoutKey();
+        setCartFromServer(res);
+        state.lastRemovedItem = removedSnapshot;
+        showToast(`${removedSnapshot.name} removed`, true);
+        render();
       } catch (err) {
-        console.warn('Backend cart delete sync error:', err);
-        showToast('Item removal sync issue: ' + (err.message || 'Please check connection'), true);
+        state.cart = prevCart;
+        state.serverTotals = prevTotals;
+        render();
+        showToast('Could not remove item: ' + (err.message || 'Server error'));
       }
     }
 
@@ -5522,11 +5728,61 @@
 
     let orderClearPollInterval = null;
     let orderClearPollStartTime = null;
+    let orderWs = null;
     const MAX_ORDER_POLL_DURATION_MS = 30 * 60 * 1000; // 30-minute timeout
+
+    function connectOrderWebSocket(orderNumber) {
+      if (orderWs) {
+        try { orderWs.onclose = null; orderWs.close(); } catch (_) {}
+        orderWs = null;
+      }
+      if (!orderNumber || !state.authToken) return;
+      try {
+        const wsUrlObj = new URL(API_BASE, window.location.href);
+        const proto = wsUrlObj.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${proto}//${wsUrlObj.host}/api/v1/ws/order/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(state.authToken)}`);
+        orderWs = ws;
+        ws.onopen = async () => {
+          try {
+            const res = await apiFetch(`/api/v1/orders/${encodeURIComponent(orderNumber)}`);
+            if (res && (res.is_verified_by_cashier || res.verification_status === 'CLEARED')) {
+              showCustomerClearedThanks(res);
+            }
+          } catch (_) {}
+        };
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (!state.completedOrder || msg.data?.order_number !== state.completedOrder.order_number) return;
+            if (msg.event === 'VERIFICATION_STARTED') {
+              const title = document.getElementById('passCounterTitle');
+              if (title) title.textContent = 'Cashier is now verifying your cart items...';
+              showToast(`Cashier started verifying your cart at Counter ${msg.data.counter_number}`);
+            } else if (msg.event === 'VERIFICATION_PROGRESS') {
+              const title = document.getElementById('passCounterTitle');
+              if (title) title.textContent = `Verifying items: ${msg.data.items_verified} / ${msg.data.items_expected} matched`;
+            } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_VERIFIED') {
+              showCustomerClearedThanks({
+                ...state.completedOrder,
+                is_verified_by_cashier: true,
+                verification_status: 'CLEARED',
+                assigned_counter_number: msg.data.counter_number || state.completedOrder.assigned_counter_number
+              });
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          if (orderWs === ws && state.completedOrder && state.completedOrder.order_number === orderNumber && !state.completedOrder.is_verified_by_cashier) {
+            setTimeout(() => connectOrderWebSocket(orderNumber), 4000);
+          }
+        };
+      } catch (_) {}
+    }
 
     function startOrderClearPolling(orderNumber) {
       stopOrderClearPolling();
       if (!orderNumber) return;
+      connectOrderWebSocket(orderNumber);
       orderClearPollStartTime = Date.now();
       orderClearPollInterval = setInterval(async () => {
         // Enforce 30-minute timeout
@@ -5546,6 +5802,10 @@
     }
 
     function stopOrderClearPolling() {
+      if (orderWs) {
+        try { orderWs.onclose = null; orderWs.close(); } catch (_) {}
+        orderWs = null;
+      }
       if (orderClearPollInterval) {
         clearInterval(orderClearPollInterval);
         orderClearPollInterval = null;
@@ -5575,7 +5835,8 @@
 
       const counterNum = o.assigned_counter_number || o.counter_number || (state.completedOrder && state.completedOrder.assigned_counter_number) || '03';
       const orderNum = o.order_number || (state.completedOrder && state.completedOrder.order_number) || 'SF-DONE';
-      const itemsCount = o.items ? `${o.items.length} items` : (state.completedOrder && state.completedOrder.items ? `${state.completedOrder.items.length} items` : 'All items verified');
+      const units = totalItemUnits(o.items || (state.completedOrder && state.completedOrder.items));
+      const itemsCount = units > 0 ? `${units} item${units === 1 ? '' : 's'}` : 'All items verified';
       const totalAmt = o.total_amount ? money(o.total_amount) : (state.completedOrder ? money(state.completedOrder.total_amount) : 'PAID');
 
       const descEl = document.getElementById('thanksCounterDesc');
@@ -5608,8 +5869,10 @@
       sessionStorage.removeItem('SHOPFAST_ACTIVE_ORDER');
       const oldCartId = state.cartId;
       state.cart = {};
+      state.serverTotals = null;
       state.completedOrder = null;
-      state.cartId = 'cart_' + Math.random().toString(36).substring(2, 10);
+      clearPendingCheckoutKey();
+      state.cartId = generateCartId();
       localStorage.setItem('SHOPFAST_CART_ID', state.cartId);
       navigateTo('screen-user-home');
       showToast('Cart reset. Ready for new trip.');
@@ -5935,29 +6198,13 @@
         }, 350);
       }
 
-      // Lookup product from backend or fallback to catalog
+      // Lookup product from backend — never fall back to stale hardcoded prices
       try {
-        let product = null;
-        try {
-          product = await apiFetch(`/api/v1/products/barcode/${encodeURIComponent(code)}`);
-        } catch (apiErr) {
-          console.warn('Backend lookup error, checking local catalog:', apiErr);
-          const localItem = DEMO_CATALOG_ITEMS.find(d => d.barcode === code);
-          if (localItem) {
-            product = {
-              barcode: localItem.barcode,
-              name: localItem.name,
-              price: localItem.price,
-              icon: localItem.icon || '📦',
-              stock_qty: localItem.stock_qty || 100
-            };
-          } else {
-            throw apiErr;
-          }
-        }
+        const product = await apiFetch(`/api/v1/products/barcode/${encodeURIComponent(code)}`);
 
         if (product.stock_qty <= 0) {
           showToast(`'${product.name}' is out of stock`);
+          setScannerFeedback('warn', `'${product.name}' is currently out of stock.`, true);
           playAudioTone('alert');
           if (statusLabel) statusLabel.textContent = `Out of stock: ${product.name}`;
           return;
@@ -5965,7 +6212,8 @@
 
         const currentQty = state.cart[product.barcode]?.qty || 0;
         if (currentQty + 1 > product.stock_qty) {
-          showToast(`Cannot add more than available stock (${product.stock_qty} in stock)`);
+          showToast(`Only ${product.stock_qty} units of '${product.name}' in stock`);
+          setScannerFeedback('warn', `Stock limit reached (${product.stock_qty}) for ${product.name}.`, false);
           playAudioTone('alert');
           if (statusLabel) statusLabel.textContent = `Stock limit reached (${product.stock_qty}): ${product.name}`;
           return;
@@ -5983,11 +6231,14 @@
 
       } catch (e) {
         if (e.status === 404 || (e.message && e.message.includes('404'))) {
-          showToast(`Product not found for barcode: ${code}`);
+          showToast(`Unknown barcode: ${code}`);
+          setScannerFeedback('warn', `Barcode "${code}" was not found in this store catalog.`, true);
           playAudioTone('alert');
           if (statusLabel) statusLabel.textContent = `Unknown barcode: ${code}`;
         } else {
-          showToast(`Scan issue: ${e.message || 'Lookup failed'}`);
+          const msg = !navigator.onLine ? 'You appear to be offline. Reconnect and try scanning again.' : (e.message || 'Could not look up barcode.');
+          showToast(msg);
+          setScannerFeedback('error', msg, false);
           playAudioTone('alert');
         }
       }
@@ -6028,7 +6279,8 @@
       const t = calculateTotals();
       if (t.count === 0) { showToast('Your cart is empty'); return; }
       if (!state.authToken) {
-        await continueAsGuest();
+        const ok = await continueAsGuest();
+        if (!ok) return;
       }
       document.getElementById('paymentModalOverlay').style.display = 'flex';
     }
@@ -6051,9 +6303,8 @@
 
     async function processCustomerCheckout() {
       if (!state.authToken) {
-        try {
-          await continueAsGuest();
-        } catch (_) {
+        const ok = await continueAsGuest();
+        if (!ok) {
           showAuthScreen();
           return;
         }
@@ -6066,53 +6317,58 @@
       if (btn.disabled) return;
       state.isProcessingCheckout = true;
       btn.disabled = true;
-      btn.innerHTML = '⚡ Generating Fast-Pass & Assigning Counter...';
+      btn.innerHTML = '⚡ Placing Demo Order & Assigning Counter...';
+
+      const idempKey = getOrCreateCheckoutKey();
 
       try {
         const oldCartId = state.cartId;
         const order = await apiFetch('/api/v1/orders', {
           method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + state.authToken,
+            'X-Idempotency-Key': idempKey
+          },
           body: JSON.stringify({
             cart_id: oldCartId,
             payment_method: state.selectedPaymentMethod,
-            payment_status: 'PAID',
+            idempotency_key: idempKey,
             items: t.items.map(i => ({
               product_barcode: i.barcode || i.id,
               product_name: i.name,
-              unit_price: i.price,   // backend will re-validate — this is just informational
+              unit_price: i.price,   // backend re-validates authoritative DB price
               quantity: i.qty
             }))
           })
         });
 
+        clearPendingCheckoutKey();
         state.completedOrder = order;
         sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(order));
 
-        // Clear cart locally and on server
+        // Clear local cart (backend atomically marks oldCartId COMPLETED)
         state.cart = {};
-        state.cartId = 'cart_' + Math.random().toString(36).substring(2, 10);
+        state.serverTotals = null;
+        state.cartId = generateCartId();
         localStorage.setItem('SHOPFAST_CART_ID', state.cartId);
-        try {
-          await apiFetch(`/api/v1/carts/${encodeURIComponent(oldCartId)}`, { method: 'DELETE' });
-        } catch (_) {}
 
         // Render custom linear barcode for counter handheld laser guns
         renderCustomerBarcode(order.order_number);
 
-        // Load server-rendered QR image as alternate option (authenticated via query param)
+        // Load server-rendered QR image using Bearer auth header (no token in URL query)
         const qrContainer = document.getElementById('qrcodeRenderCanvas');
         if (qrContainer) {
-          const tokenParam = state.authToken ? `?token=${encodeURIComponent(state.authToken)}` : '';
-          qrContainer.innerHTML = `<img
-            src="${API_BASE}/api/v1/orders/${encodeURIComponent(order.order_number)}/qr-image${tokenParam}"
-            class="qr-server-img"
-            alt="Fast-Pass QR Code for order ${order.order_number}"
-            onerror="this.alt='QR unavailable'"
-          >`;
+          loadAuthenticatedQrImage(
+            `${API_BASE}/api/v1/orders/${encodeURIComponent(order.order_number)}/qr-image`,
+            qrContainer,
+            `Fast-Pass QR Code for order ${order.order_number}`
+          );
         }
 
         // Update success screen elements
         const total = money(order.total_amount);
+        const unitCount = totalItemUnits(order.items);
         const el_total = document.getElementById('passPaidTotal');
         const el_items = document.getElementById('passItemCount');
         const el_orderNum = document.getElementById('passOrderNum');
@@ -6121,8 +6377,8 @@
         const el_counterTitle = document.getElementById('passCounterTitle');
         const el_waitTime = document.getElementById('passWaitTime');
 
-        if (el_total) el_total.textContent = `${total} PAID`;
-        if (el_items) el_items.textContent = `${order.items ? order.items.length : 1} items`;
+        if (el_total) el_total.textContent = `${total} PAID (DEMO)`;
+        if (el_items) el_items.textContent = `${unitCount} item${unitCount === 1 ? '' : 's'}`;
         if (el_orderNum) el_orderNum.textContent = `#${order.order_number}`;
         if (el_token) el_token.textContent = order.order_number;
         if (el_counter) el_counter.textContent = order.assigned_counter_number || '03';
@@ -6143,7 +6399,8 @@
       } finally {
         state.isProcessingCheckout = false;
         btn.disabled = false;
-        btn.innerHTML = `Pay <span id="modalPayTotalAmount">${money(t.grandTotal)}</span> & Generate Fast-Pass →`;
+        const latest = calculateTotals();
+        btn.innerHTML = `Place Demo Order · <span id="modalPayTotalAmount">${money(latest.grandTotal)}</span> →`;
       }
     }
 
@@ -6280,16 +6537,16 @@
           const statusLabel = isCleared ? '✓ Cleared' : (o.verification_status === 'FLAGGED' ? '⚠ Flagged' : 'Pending Verification');
 
           return `
-            <div class="history-order-card" onclick="openOrderDetail('${o.order_number}')">
+            <div class="history-order-card" onclick="openOrderDetail('${escapeHtml(o.order_number)}')">
               <div class="history-order-top">
-                <div class="history-order-num">#${o.order_number}</div>
+                <div class="history-order-num">#${escapeHtml(o.order_number)}</div>
                 <span class="history-status-badge ${statusClass}">${statusLabel}</span>
               </div>
               <div class="history-order-meta">
                 <span>📅 ${date} • ${time}</span>
-                <span>🛒 ${o.items.length} items</span>
-                <span>💳 ${money(o.total_amount)} (${o.payment_method})</span>
-                <span>🖥️ Counter ${o.assigned_counter_number}</span>
+                <span>🛒 ${totalItemUnits(o.items)} item${totalItemUnits(o.items) === 1 ? '' : 's'}</span>
+                <span>💳 ${escapeHtml(money(o.total_amount))} (${escapeHtml(o.payment_method)})</span>
+                <span>🖥️ Counter ${escapeHtml(o.assigned_counter_number)}</span>
               </div>
             </div>
           `;
@@ -6332,18 +6589,13 @@
             ${isCleared ? `
               <div style="padding:14px;text-align:center;background:#ECFDF5;border-bottom:1px solid #BBF7D0;">
                 <div style="font-size:13px;font-weight:800;color:#15803D;letter-spacing:0.04em;">✓ VERIFIED & CLEARED FOR EXIT</div>
-                <div style="font-size:12px;color:#166534;margin-top:4px;">Cashier counter ${order.assigned_counter_number} verified all items. Thank you for shopping!</div>
+                <div style="font-size:12px;color:#166534;margin-top:4px;">Cashier counter ${escapeHtml(order.assigned_counter_number)} verified all items. Thank you for shopping!</div>
               </div>
             ` : `
               <div style="padding:16px;text-align:center;border-bottom:1px solid #F1F5F9;">
                 <div style="font-size:13px;font-weight:700;color:#FF5500;letter-spacing:0.04em;margin-bottom:8px;">⚡ FAST-PASS QR CODE</div>
-                <img
-                  src="${API_BASE}/api/v1/customer/orders/${encodeURIComponent(order.order_number)}/qr-image"
-                  class="qr-server-img"
-                  alt="QR Code for order ${order.order_number}"
-                  onerror="this.parentElement.innerHTML='<div style=color:#94A3B8;font-size:13px>QR unavailable</div>'"
-                >
-                <div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:#EA580C;margin-top:8px;">${order.order_number}</div>
+                <div id="orderDetailQrBox"></div>
+                <div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:#EA580C;margin-top:8px;">${escapeHtml(order.order_number)}</div>
               </div>
             `}
 
@@ -6351,17 +6603,24 @@
               <div style="font-size:13px;font-weight:800;color:#1E293B;margin-bottom:10px;">Items Purchased</div>
               ${order.items.map(i => `
                 <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F8FAFC;font-size:13px;">
-                  <span>${i.quantity}× ${i.product_name}</span>
-                  <span style="font-weight:700;font-family:var(--font-mono);">${money(i.total_price)}</span>
+                  <span>${Number(i.quantity)}× ${escapeHtml(i.product_name)}</span>
+                  <span style="font-weight:700;font-family:var(--font-mono);">${escapeHtml(money(i.total_price))}</span>
                 </div>
               `).join('')}
               <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:2px solid #1E293B;font-size:15px;font-weight:800;">
-                <span>TOTAL PAID</span>
-                <span style="font-family:var(--font-mono);color:var(--primary);">${money(order.total_amount)}</span>
+                <span>TOTAL PAID (DEMO)</span>
+                <span style="font-family:var(--font-mono);color:var(--primary);">${escapeHtml(money(order.total_amount))}</span>
               </div>
             </div>
           </div>
         `;
+        if (!isCleared) {
+          loadAuthenticatedQrImage(
+            `${API_BASE}/api/v1/customer/orders/${encodeURIComponent(order.order_number)}/qr-image`,
+            document.getElementById('orderDetailQrBox'),
+            `QR Code for order ${order.order_number}`
+          );
+        }
       } catch (e) {
         document.getElementById('orderDetailContent').innerHTML = `
           <div class="error-state-box">
@@ -6413,20 +6672,20 @@
                   <div class="item-check-pill">✓</div>
                   <div class="product-img-box">${item.icon || '📦'}</div>
                   <div class="cart-item-mid">
-                    <div class="cart-item-name">${item.name}</div>
-                    <div class="cart-barcode-text">||||||||||  ${barcode}</div>
+                    <div class="cart-item-name">${escapeHtml(item.name)}</div>
+                    <div class="cart-barcode-text">||||||||||  ${escapeHtml(barcode)}</div>
                     <div class="stepper-box">
-                      <button class="stepper-btn" onclick="changeItemQuantity('${barcode}', -1)" aria-label="Decrease">−</button>
+                      <button class="stepper-btn" onclick="changeItemQuantity('${escapeHtml(barcode)}', -1)" aria-label="Decrease">−</button>
                       <span class="stepper-val">${item.qty}</span>
-                      <button class="stepper-btn" onclick="changeItemQuantity('${barcode}', 1)" aria-label="Increase">+</button>
+                      <button class="stepper-btn" onclick="changeItemQuantity('${escapeHtml(barcode)}', 1)" aria-label="Increase">+</button>
                     </div>
                   </div>
                   <div class="cart-item-right">
                     <div class="item-unit-calc">
-                      <span>${money(item.price)} × ${item.qty}</span>
-                      <span class="item-delete-cross" onclick="deleteCartItem('${barcode}')" title="Remove">✕</span>
+                      <span>${escapeHtml(money(item.price))} × ${item.qty}</span>
+                      <span class="item-delete-cross" onclick="deleteCartItem('${escapeHtml(barcode)}')" title="Remove">✕</span>
                     </div>
-                    <div class="item-total-price">${money(item.price * item.qty)}</div>
+                    <div class="item-total-price">${escapeHtml(money(item.price * item.qty))}</div>
                   </div>
                 </div>`;
             }).join('');
@@ -6564,33 +6823,37 @@
     }
 
     function simulateRandomScan() {
-      const item = DEMO_CATALOG_ITEMS[Math.floor(Math.random() * DEMO_CATALOG_ITEMS.length)];
+      if (state.env !== 'development') return;
+      const pool = state.catalog.length > 0 ? state.catalog : DEMO_CATALOG_ITEMS;
+      const item = pool[Math.floor(Math.random() * pool.length)];
       testScanProduct(item.barcode);
     }
 
     function initDemoItems() {
-      // 1. Render Scanner 1-Tap Simulator Pills
+      if (state.env !== 'development') return;
+      const pool = state.catalog.length > 0 ? state.catalog : DEMO_CATALOG_ITEMS;
+      // 1. Render Scanner 1-Tap Simulator Pills (dev-only)
       const simContainer = document.getElementById('simulatorBarcodesContainer');
       if (simContainer) {
-        simContainer.innerHTML = DEMO_CATALOG_ITEMS.slice(0, 9).map(p => `
-          <button class="demo-scan-pill" onclick="testScanProduct('${p.barcode}')" title="Scan ${p.name}">
-            <span class="demo-pill-icon">${p.icon}</span>
+        simContainer.innerHTML = pool.slice(0, 9).map(p => `
+          <button class="demo-scan-pill" onclick="testScanProduct('${escapeHtml(p.barcode)}')" title="Scan ${escapeHtml(p.name)}">
+            <span class="demo-pill-icon">${escapeHtml(p.icon || '📦')}</span>
             <div class="demo-pill-details">
-              <span class="demo-pill-name">${p.name}</span>
-              <span class="demo-pill-price">${money(p.price)}</span>
+              <span class="demo-pill-name">${escapeHtml(p.name)}</span>
+              <span class="demo-pill-price">${escapeHtml(money(p.price))}</span>
             </div>
           </button>
         `).join('');
       }
 
-      // 2. Render Home Screen Demo Shelf
+      // 2. Render Home Screen Dev Shelf
       const homeGrid = document.getElementById('homeDemoItemsGrid');
       if (homeGrid) {
-        homeGrid.innerHTML = DEMO_CATALOG_ITEMS.slice(0, 6).map(p => `
-          <div class="demo-item-card" onclick="testScanProduct('${p.barcode}')" title="Tap to test adding to cart">
-            <span class="demo-item-icon">${p.icon}</span>
-            <span class="demo-item-name">${p.name}</span>
-            <span class="demo-item-price">${money(p.price)}</span>
+        homeGrid.innerHTML = pool.slice(0, 6).map(p => `
+          <div class="demo-item-card" onclick="testScanProduct('${escapeHtml(p.barcode)}')" title="Tap to test adding to cart">
+            <span class="demo-item-icon">${escapeHtml(p.icon || '📦')}</span>
+            <span class="demo-item-name">${escapeHtml(p.name)}</span>
+            <span class="demo-item-price">${escapeHtml(money(p.price))}</span>
             <span class="demo-item-action">+ Add</span>
           </div>
         `).join('');
@@ -6663,29 +6926,38 @@
       document.getElementById('visualBarcodesModalOverlay').style.display = 'none';
     }
 
-    // --- Search Modal Pre-populated with Demo Items ---
+    // --- Search Modal backed by live store catalog ---
     function openManualSearchModal() {
       document.getElementById('searchModalOverlay').style.display = 'flex';
       const list = document.getElementById('searchResultsList');
-      list.innerHTML = `
-        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-muted); padding:4px 0 2px;">⚡ Popular Store Essentials</div>
-        ${DEMO_CATALOG_ITEMS.map(p => `
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface-subtle);border-radius:10px;border:1px solid var(--border);">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:22px;">${p.icon}</span>
-              <div>
-                <div style="font-weight:800;font-size:13.5px;">${p.name}</div>
-                <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">${p.barcode} · ${money(p.price)}</div>
-              </div>
-            </div>
-            <button class="btn-orange-cta" style="padding:6px 14px;font-size:12px;min-height:34px;width:auto;"
-              onclick="addProductToCart({barcode:'${p.barcode}',name:${JSON.stringify(p.name)},price:${p.price},icon:${JSON.stringify(p.icon)},stock_qty:${p.stock_qty || 100}});closeSearchModal();">
-              + Add
-            </button>
-          </div>
-        `).join('')}
-      `;
+      if (!state.catalog || state.catalog.length === 0) {
+        list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">Type a product name or barcode to search the store catalog.</div>`;
+      } else {
+        list.innerHTML = `
+          <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-muted); padding:4px 0 2px;">Store Catalog</div>
+          ${state.catalog.map(p => renderSearchProductRow(p)).join('')}
+        `;
+      }
       setTimeout(() => { const inp = document.getElementById('catalogSearchInput'); if (inp) { inp.value = ''; inp.focus(); } }, 100);
+    }
+
+    function renderSearchProductRow(p) {
+      const oos = (p.stock_qty ?? 0) <= 0;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface-subtle);border-radius:10px;border:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span style="font-size:22px;">${escapeHtml(p.icon || '📦')}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</div>
+              <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">${escapeHtml(p.barcode)} · ${escapeHtml(money(p.price))}${oos ? ' · Out of stock' : ''}</div>
+            </div>
+          </div>
+          <button class="btn-orange-cta" ${oos ? 'disabled' : ''} style="padding:6px 14px;font-size:12px;min-height:40px;width:auto;opacity:${oos ? '0.5' : '1'};"
+            onclick="testScanProduct('${escapeHtml(p.barcode)}');closeSearchModal();">
+            ${oos ? 'Out' : '+ Add'}
+          </button>
+        </div>
+      `;
     }
 
     function closeSearchModal(event) { document.getElementById('searchModalOverlay').style.display = 'none'; }
@@ -6702,26 +6974,12 @@
           const products = await apiFetch(`/api/v1/products?search=${encodeURIComponent(q.trim())}&limit=12`);
           const list = document.getElementById('searchResultsList');
           if (!products || products.length === 0) {
-            list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No products found for "${q}"</div>`;
+            list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No products found for "${escapeHtml(q.trim())}"</div>`;
             return;
           }
-          list.innerHTML = products.map(p => `
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface-subtle);border-radius:10px;border:1px solid var(--border);">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:22px;">${p.icon || '📦'}</span>
-                <div>
-                  <div style="font-weight:800;font-size:13.5px;">${p.name}</div>
-                  <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">${p.barcode} · ${money(p.price)}</div>
-                </div>
-              </div>
-              <button class="btn-orange-cta" style="padding:6px 14px;font-size:12px;min-height:34px;width:auto;"
-                onclick="addProductToCart({barcode:'${p.barcode}',name:${JSON.stringify(p.name)},price:${p.price},icon:${JSON.stringify(p.icon || '📦')},stock_qty:${p.stock_qty || 100}});closeSearchModal();">
-                + Add
-              </button>
-            </div>
-          `).join('');
+          list.innerHTML = products.map(p => renderSearchProductRow(p)).join('');
         } catch (e) {
-          document.getElementById('searchResultsList').innerHTML = `<div style="text-align:center;padding:20px;color:#DC2626;font-size:13px;">Search error: ${e.message}</div>`;
+          document.getElementById('searchResultsList').innerHTML = `<div style="text-align:center;padding:20px;color:#DC2626;font-size:13px;">Search error: ${escapeHtml(e.message)}</div>`;
         }
       }, 300);
     }
@@ -6743,8 +7001,8 @@
       if (itemsList && o.items) {
         itemsList.innerHTML = o.items.map(i => `
           <div class="receipt-row">
-            <span>${i.quantity}× ${i.product_name}</span>
-            <span>${money(i.total_price)}</span>
+            <span>${Number(i.quantity)}× ${escapeHtml(i.product_name)}</span>
+            <span>${escapeHtml(money(i.total_price))}</span>
           </div>
         `).join('');
       }
@@ -6776,8 +7034,34 @@
     window.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('headerBellBtn').textContent = state.audioEnabled ? '🔔' : '🔕';
       initMallSelection();
-      initDemoItems();
       render();
+
+      // Detect environment from /health so dev-only helpers stay hidden in production
+      try {
+        const healthRes = await fetch(API_BASE + '/health');
+        if (healthRes.ok) {
+          const healthData = await healthRes.json();
+          if (healthData && healthData.environment === 'development') {
+            state.env = 'development';
+            document.body.classList.add('env-dev');
+            initDemoItems();
+          }
+        }
+      } catch (_) {}
+
+      // Offline / online banners and automatic resync on reconnect
+      function syncOnlineStatus() {
+        const banner = document.getElementById('offlineBanner');
+        if (!banner) return;
+        banner.classList.toggle('show', !navigator.onLine);
+      }
+      syncOnlineStatus();
+      window.addEventListener('offline', syncOnlineStatus);
+      window.addEventListener('online', async () => {
+        syncOnlineStatus();
+        await syncLiveCatalog();
+        await rehydrateCart();
+      });
 
       // Initialize nav pill indicator
       setTimeout(() => syncNavActiveState(state.currentScreen || 'screen-user-home'), 50);
@@ -6823,81 +7107,70 @@
       }
 
       // Synchronize live products from backend (Single Source of Truth)
-      try {
-        const liveProducts = await apiFetch('/api/v1/products?limit=50');
-        if (liveProducts && liveProducts.length > 0) {
-          liveProducts.forEach(lp => {
-            const idx = DEMO_CATALOG_ITEMS.findIndex(d => d.barcode === lp.barcode);
-            if (idx >= 0) {
-              DEMO_CATALOG_ITEMS[idx].price = lp.price;
-              DEMO_CATALOG_ITEMS[idx].stock_qty = lp.stock_qty;
-              DEMO_CATALOG_ITEMS[idx].name = lp.name;
-            } else {
-              DEMO_CATALOG_ITEMS.push({
-                barcode: lp.barcode,
-                name: lp.name,
-                price: lp.price,
-                category: lp.category,
-                icon: lp.icon || '📦',
-                stock_qty: lp.stock_qty
-              });
-            }
-          });
-          initDemoItems();
-          render();
+      async function syncLiveCatalog() {
+        try {
+          const liveProducts = await apiFetch('/api/v1/products?limit=100');
+          if (Array.isArray(liveProducts)) {
+            state.catalog = liveProducts;
+            if (state.env === 'development') initDemoItems();
+            render();
+          }
+        } catch (err) {
+          console.warn('Could not sync live catalog:', err);
         }
-      } catch (err) {
-        console.warn('Could not sync live catalog:', err);
       }
+      await syncLiveCatalog();
 
-      // Real-time WebSocket connection for live stock and clearance synchronization
+      // Real-time authenticated WebSocket connection for store catalog, stock, and price updates
+      let storeWs = null;
       function connectStoreWebSocket() {
+        if (!state.authToken) return;
+        if (storeWs) {
+          try { storeWs.onclose = null; storeWs.close(); } catch (_) {}
+          storeWs = null;
+        }
         try {
           const wsUrlObj = new URL(API_BASE, window.location.href);
           const proto = wsUrlObj.protocol === 'https:' ? 'wss:' : 'ws:';
-          const ws = new WebSocket(`${proto}//${wsUrlObj.host}/api/v1/ws/store-overview`);
-          
+          const ws = new WebSocket(`${proto}//${wsUrlObj.host}/api/v1/ws/store-overview?token=${encodeURIComponent(state.authToken)}`);
+          storeWs = ws;
+
+          ws.onopen = () => {
+            syncLiveCatalog();
+            if (state.cartId) rehydrateCart();
+          };
           ws.onmessage = (event) => {
             try {
               const msg = JSON.parse(event.data);
               if (msg.event === 'STOCK_UPDATED' && msg.data && msg.data.products) {
+                let cartChanged = false;
                 msg.data.products.forEach(p => {
                   if (state.cart[p.barcode]) {
                     state.cart[p.barcode].stock_qty = p.stock_qty;
-                    if (state.cart[p.barcode].qty > p.stock_qty) {
-                      state.cart[p.barcode].qty = Math.max(0, p.stock_qty);
-                      showToast(`Stock updated for ${p.name}: now ${p.stock_qty} available`);
-                    }
+                    if (p.price !== undefined) state.cart[p.barcode].price = Number(p.price);
+                    if (p.name !== undefined) state.cart[p.barcode].name = p.name;
+                    cartChanged = true;
                   }
-                  const demo = DEMO_CATALOG_ITEMS.find(d => d.barcode === p.barcode);
-                  if (demo) {
-                    demo.stock_qty = p.stock_qty;
+                  const cat = state.catalog.find(d => d.barcode === p.barcode);
+                  if (cat) {
+                    cat.stock_qty = p.stock_qty;
+                    if (p.price !== undefined) cat.price = Number(p.price);
+                    if (p.name !== undefined) cat.name = p.name;
                   }
                 });
-                render();
-              } else if (msg.event === 'VERIFICATION_STARTED' && state.completedOrder && msg.data?.order_number === state.completedOrder.order_number) {
-                const title = document.getElementById('passCounterTitle');
-                if (title) title.textContent = `Cashier is now verifying your cart items...`;
-                showToast(`Cashier started verifying your cart at Counter ${msg.data.counter_number}`);
-              } else if (msg.event === 'VERIFICATION_PROGRESS' && state.completedOrder && msg.data?.order_number === state.completedOrder.order_number) {
-                const title = document.getElementById('passCounterTitle');
-                if (title) title.textContent = `Verifying items: ${msg.data.items_verified} / ${msg.data.items_expected} matched`;
-              } else if (
-                (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_VERIFIED') &&
-                state.completedOrder && msg.data && msg.data.order_number === state.completedOrder.order_number
-              ) {
-                showCustomerClearedThanks({
-                  ...state.completedOrder,
-                  is_verified_by_cashier: true,
-                  verification_status: 'CLEARED',
-                  assigned_counter_number: msg.data.counter_number || state.completedOrder.assigned_counter_number
-                });
+                if (cartChanged) rehydrateCart();
+                else render();
               }
             } catch (_) {}
           };
-          ws.onclose = () => setTimeout(connectStoreWebSocket, 4000);
+          ws.onclose = () => {
+            if (storeWs === ws && state.authToken) {
+              setTimeout(connectStoreWebSocket, 4000);
+            }
+          };
         } catch (_) {}
       }
+      window._connectStoreWs = connectStoreWebSocket;
       connectStoreWebSocket();
 
       // Hardware Barcode Scanner Listener (USB / Bluetooth barcode wands & guns)

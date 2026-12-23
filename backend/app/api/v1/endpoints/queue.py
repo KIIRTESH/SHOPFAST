@@ -5,6 +5,8 @@ from sqlalchemy import select
 from app.db.session import get_db
 from app.models.queue import QueueTicket
 from app.models.counter import Counter
+from app.models.user import User
+from app.core.auth import get_current_user, require_staff, validate_counter_access
 from app.schemas.queue import (
     QueueTicketCreate,
     QueueTicketRead,
@@ -20,7 +22,8 @@ router = APIRouter(prefix="/queue", tags=["Queue"])
 @router.post("/allocate", response_model=QueueAllocationResponse)
 async def allocate_counter(
     payload: QueueTicketCreate,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     'Find Counter' AI Endpoint:
@@ -58,9 +61,11 @@ async def allocate_counter(
 @router.get("/counter/{counter_number}", response_model=List[QueueTicketRead])
 async def get_counter_queue(
     counter_number: str,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(require_staff),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Retrieve all active queue tickets for a specific counter POS terminal."""
+    """Retrieve active queue tickets for an authorized counter POS terminal."""
+    await validate_counter_access(current_user, counter_number, db=db)
     stmt = (
         select(QueueTicket)
         .join(Counter)

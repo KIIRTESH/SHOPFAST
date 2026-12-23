@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Header, status
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, update, delete
+from sqlalchemy.exc import IntegrityError
 
 from app.db.session import get_db
 from app.models.order import Order, OrderItem
@@ -12,6 +13,7 @@ from app.models.counter import Counter
 from app.models.product import Product
 from app.models.user import User
 from app.core.auth import get_current_user, require_admin, is_store_admin, validate_counter_access
+from app.api.v1.endpoints.products import find_active_product_by_barcode
 from app.schemas.order import (
     OrderCreate,
     OrderRead,
@@ -90,23 +92,25 @@ async def create_order(
 
     user = current_user
 
-    # --- Idempotency Check: prevent duplicate orders on retry ---
+    # --- Idempotency Check: prevent duplicate orders on retry without leaking other users' orders ---
     idemp_key = payload.idempotency_key or (x_idempotency_key.strip() if x_idempotency_key else None)
     if idemp_key:
         idemp_stmt = select(Order).where(Order.idempotency_key == idemp_key)
         idemp_res = await db.execute(idemp_stmt)
         existing_order = idemp_res.scalars().first()
         if existing_order:
+            if existing_order.user_id != user.id:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Idempotency key is already used by another account.",
+                )
             return existing_order
 
     # --- Server-side price validation & atomic stock decrement ---
     validated_items = []
     stock_updates = []
     for item in payload.items:
-        prod_res = await db.execute(
-            select(Product).where(Product.barcode == item.product_barcode, Product.is_active == True)
-        )
-        product = prod_res.scalars().first()
+        product = await find_active_product_by_barcode(db, item.product_barcode)
 
         if not product:
             raise HTTPException(
@@ -123,20 +127,21 @@ async def create_order(
                 detail=f"Cannot purchase {item.quantity} units of '{product.name}'. Only {product.stock_qty} in stock."
             )
 
-        # Atomic stock decrement: ensure stock_qty >= quantity
+        # Atomic stock decrement using RETURNING so WS payload reflects exact DB stock (avoids double-subtraction)
         stock_update_stmt = (
             update(Product)
-            .where(Product.barcode == item.product_barcode, Product.stock_qty >= item.quantity, Product.is_active == True)
+            .where(Product.barcode == product.barcode, Product.stock_qty >= item.quantity, Product.is_active == True)
             .values(stock_qty=Product.stock_qty - item.quantity)
+            .returning(Product.stock_qty)
         )
         update_res = await db.execute(stock_update_stmt)
-        if update_res.rowcount == 0:
+        new_stock = update_res.scalar_one_or_none()
+        if new_stock is None:
             raise HTTPException(
                 status_code=400,
                 detail=f"Concurrent purchase conflict: remaining stock for '{product.name}' is insufficient."
             )
 
-        new_stock = product.stock_qty - item.quantity
         init_stock = getattr(product, "initial_stock_qty", 100) or 100
 
         validated_items.append({
@@ -228,7 +233,21 @@ async def create_order(
                 c_obj.status = "COMPLETED"
                 await db.execute(delete(CartItem).where(CartItem.cart_id == payload.cart_id))
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        if idemp_key:
+            idemp_res = await db.execute(select(Order).where(Order.idempotency_key == idemp_key))
+            existing_order = idemp_res.scalars().first()
+            if existing_order:
+                if existing_order.user_id != user.id:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Idempotency key is already used by another account.",
+                    )
+                return existing_order
+        raise
     await db.refresh(order)
 
     # Real-time WebSocket broadcasts across store
@@ -260,37 +279,37 @@ async def create_order(
         )
     )
 
-    # 2. Global real-time transaction event (updates admin transactions ledger, queue, and KPIs)
-    await ws_manager.broadcast_global(
-        WebSocketMessage(
-            event="NEW_TRANSACTION",
-            counter_number=assigned_counter.counter_number,
-            data={
-                "order_number": order.order_number,
-                "customer_identifier": order.customer_identifier,
-                "total_amount": order.total_amount,
-                "subtotal": order.subtotal,
-                "tax_amount": order.tax_amount,
-                "discount_amount": order.discount_amount,
-                "payment_method": order.payment_method,
-                "payment_status": order.payment_status,
-                "verification_status": order.verification_status,
-                "assigned_counter_number": order.assigned_counter_number,
-                "items_count": len(validated_items),
-                "created_at": order.created_at.isoformat() if order.created_at else None,
-                "products": [
-                    {
-                        "barcode": v["barcode"],
-                        "name": v["name"],
-                        "price": v["price"],
-                        "quantity": v["quantity"],
-                        "subtotal": round(v["price"] * v["quantity"], 2)
-                    }
-                    for v in validated_items
-                ]
-            }
-        )
+    # 2. Scoped real-time transaction event (only admin and assigned counter receive order/customer details)
+    tx_event = WebSocketMessage(
+        event="NEW_TRANSACTION",
+        counter_number=assigned_counter.counter_number,
+        data={
+            "order_number": order.order_number,
+            "customer_identifier": order.customer_identifier,
+            "total_amount": order.total_amount,
+            "subtotal": order.subtotal,
+            "tax_amount": order.tax_amount,
+            "discount_amount": order.discount_amount,
+            "payment_method": order.payment_method,
+            "payment_status": order.payment_status,
+            "verification_status": order.verification_status,
+            "assigned_counter_number": order.assigned_counter_number,
+            "items_count": len(validated_items),
+            "created_at": order.created_at.isoformat() if order.created_at else None,
+            "products": [
+                {
+                    "barcode": v["barcode"],
+                    "name": v["name"],
+                    "price": v["price"],
+                    "quantity": v["quantity"],
+                    "subtotal": round(v["price"] * v["quantity"], 2)
+                }
+                for v in validated_items
+            ]
+        }
     )
+    await ws_manager.broadcast_to_channel("admin", tx_event)
+    await ws_manager.broadcast_to_channel(f"counter:{assigned_counter.counter_number}", tx_event)
 
     # 3. Global real-time stock update event (updates admin inventory table & customer view immediately)
     await ws_manager.broadcast_global(

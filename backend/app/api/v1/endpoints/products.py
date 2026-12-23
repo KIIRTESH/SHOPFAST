@@ -5,8 +5,10 @@ from sqlalchemy import select
 from app.db.session import get_db
 from app.models.product import Product
 from app.schemas.product import ProductRead, ProductCreate
-from app.core.auth import require_admin
+from app.core.auth import require_store_admin
 from app.models.user import User
+from app.schemas.ws import WebSocketMessage
+from app.services.websocket_manager import ws_manager
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -38,14 +40,11 @@ async def list_products(
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)
 async def create_product(
     payload: ProductCreate,
-    current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_store_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Register a new product in the live catalog. Used during in-person demos when
-    a scanned barcode isn't in the catalog yet - the item is added on the spot
-    and is instantly available for every future scan of that barcode.
-    If the barcode already exists, update its details instead of duplicating it.
+    Register or update a product in the live catalog (Store Admin only).
     """
     stmt = select(Product).where(Product.barcode == payload.barcode)
     result = await db.execute(stmt)
@@ -61,21 +60,54 @@ async def create_product(
         existing.is_active = True
         await db.commit()
         await db.refresh(existing)
-        return existing
+        product = existing
+    else:
+        product = Product(
+            barcode=payload.barcode,
+            name=payload.name,
+            description=payload.description,
+            price=payload.price,
+            category=payload.category,
+            icon=payload.icon,
+            stock_qty=payload.stock_qty,
+            is_active=True
+        )
+        db.add(product)
+        await db.commit()
+        await db.refresh(product)
 
-    product = Product(
-        barcode=payload.barcode,
-        name=payload.name,
-        description=payload.description,
-        price=payload.price,
-        category=payload.category,
-        icon=payload.icon,
-        stock_qty=payload.stock_qty,
-        is_active=True
+    await ws_manager.broadcast_global(
+        WebSocketMessage(
+            event="STOCK_UPDATED",
+            data={
+                "products": [{
+                    "barcode": product.barcode,
+                    "name": product.name,
+                    "stock_qty": product.stock_qty,
+                    "initial_stock_qty": getattr(product, "initial_stock_qty", 100) or 100,
+                    "stock_change": product.stock_qty - (getattr(product, "initial_stock_qty", 100) or 100),
+                    "price": product.price,
+                }]
+            }
+        )
     )
-    db.add(product)
-    await db.commit()
-    await db.refresh(product)
+    return product
+
+
+async def find_active_product_by_barcode(db: AsyncSession, barcode: str) -> Product | None:
+    """Look up an active product by barcode, with 12/13-digit EAN-13 fallback."""
+    barcode = barcode.strip()
+    stmt = select(Product).where(Product.barcode == barcode, Product.is_active == True)
+    result = await db.execute(stmt)
+    product = result.scalars().first()
+
+    if not product:
+        if len(barcode) == 13:
+            fallback_stmt = select(Product).where(Product.barcode == barcode[:12], Product.is_active == True)
+            product = (await db.execute(fallback_stmt)).scalars().first()
+        elif len(barcode) == 12:
+            fallback_stmt = select(Product).where(Product.barcode.startswith(barcode), Product.is_active == True)
+            product = (await db.execute(fallback_stmt)).scalars().first()
     return product
 
 
@@ -86,20 +118,7 @@ async def get_product_by_barcode(
 ):
     """Instant barcode lookup for in-aisle customer smartphone scanning."""
     barcode = barcode.strip()
-    stmt = select(Product).where(Product.barcode == barcode, Product.is_active == True)
-    result = await db.execute(stmt)
-    product = result.scalars().first()
-
-    if not product:
-        # Fallback for EAN-13 check digit (e.g. 13-digit physical barcode vs 12-digit seed)
-        if len(barcode) == 13:
-            fallback_stmt = select(Product).where(Product.barcode == barcode[:12], Product.is_active == True)
-            res = await db.execute(fallback_stmt)
-            product = res.scalars().first()
-        elif len(barcode) == 12:
-            fallback_stmt = select(Product).where(Product.barcode.startswith(barcode), Product.is_active == True)
-            res = await db.execute(fallback_stmt)
-            product = res.scalars().first()
+    product = await find_active_product_by_barcode(db, barcode)
 
     if not product:
         raise HTTPException(

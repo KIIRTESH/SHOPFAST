@@ -6,6 +6,7 @@ from app.models.cart import Cart, CartItem
 from app.models.product import Product
 from app.models.user import User
 from app.core.auth import get_current_user
+from app.api.v1.endpoints.products import find_active_product_by_barcode
 from app.schemas.cart import (
     CartRead, 
     CartItemCreate, 
@@ -102,10 +103,8 @@ async def add_item_to_cart(
             detail="Barcode cannot be empty."
         )
 
-    # 1. Search PostgreSQL products table by barcode
-    stmt = select(Product).where(Product.barcode == barcode, Product.is_active == True)
-    result = await db.execute(stmt)
-    product = result.scalars().first()
+    # 1. Search products table by barcode (with 12/13-digit EAN-13 fallback)
+    product = await find_active_product_by_barcode(db, barcode)
 
     if not product:
         raise HTTPException(

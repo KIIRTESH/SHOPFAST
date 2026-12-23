@@ -59,17 +59,16 @@ SEED_ADMIN_USERS = [
     {"username": "staff07", "display_name": "Counter 07 Staff", "pin": "1234", "role": "admin", "counter_number": "07"},
 ]
 
-# Demo customer accounts — PIN: 1234
+# Demo customer accounts — PIN: 1234 (guests are created uniquely per session in /auth/guest)
 SEED_CUSTOMER_USERS = [
     {"username": "customer", "display_name": "Demo Shopper", "pin": "1234"},
     {"username": "customer01", "display_name": "Test Customer", "pin": "1234"},
-    {"username": "guest", "display_name": "Guest Shopper", "pin": "1234"},
 ]
 
 
 async def init_db(reset_stock: bool = False):
     """Initializes database schema, applies safe migrations, and seeds reference data."""
-    from sqlalchemy import text
+    from sqlalchemy import text, inspect
 
     async with engine.begin() as conn:
         is_sqlite = "sqlite" in engine.dialect.name.lower()
@@ -83,23 +82,37 @@ async def init_db(reset_stock: bool = False):
 
         await conn.run_sync(Base.metadata.create_all)
 
-        # Safe column additions (idempotent — ignored if column already exists)
-        # Note: SQLite ALTER TABLE ADD COLUMN does not support FOREIGN KEY clauses
+        # Inspect existing columns first so PostgreSQL never hits an aborted transaction on redundant ALTER TABLE
+        def _get_existing_columns(sync_conn):
+            insp = inspect(sync_conn)
+            result = {}
+            for tbl in ("products", "orders", "order_items"):
+                if insp.has_table(tbl):
+                    result[tbl] = {col["name"] for col in insp.get_columns(tbl)}
+                else:
+                    result[tbl] = set()
+            return result
+
+        existing_cols = await conn.run_sync(_get_existing_columns)
+        ts_type = "TIMESTAMP" if not is_sqlite else "TEXT"
         fk_clause = "" if is_sqlite else " REFERENCES users(id) ON DELETE SET NULL"
-        migration_statements = [
-            "ALTER TABLE products ADD COLUMN initial_stock_qty INTEGER DEFAULT 100",
-            "ALTER TABLE orders ADD COLUMN verification_status VARCHAR(32) DEFAULT 'PENDING'",
-            "ALTER TABLE orders ADD COLUMN verification_duration_seconds INTEGER DEFAULT NULL",
-            "ALTER TABLE orders ADD COLUMN verified_at DATETIME DEFAULT NULL",
-            "ALTER TABLE order_items ADD COLUMN verified_quantity INTEGER DEFAULT 0",
-            f"ALTER TABLE orders ADD COLUMN user_id INTEGER{fk_clause}",
-            "ALTER TABLE orders ADD COLUMN idempotency_key VARCHAR(64) DEFAULT NULL",
+        column_migrations = [
+            ("products", "initial_stock_qty", "ALTER TABLE products ADD COLUMN initial_stock_qty INTEGER DEFAULT 100"),
+            ("orders", "verification_status", "ALTER TABLE orders ADD COLUMN verification_status VARCHAR(32) DEFAULT 'PENDING'"),
+            ("orders", "verification_duration_seconds", "ALTER TABLE orders ADD COLUMN verification_duration_seconds INTEGER DEFAULT NULL"),
+            ("orders", "verified_at", f"ALTER TABLE orders ADD COLUMN verified_at {ts_type} DEFAULT NULL"),
+            ("order_items", "verified_quantity", "ALTER TABLE order_items ADD COLUMN verified_quantity INTEGER DEFAULT 0"),
+            ("orders", "user_id", f"ALTER TABLE orders ADD COLUMN user_id INTEGER{fk_clause}"),
+            ("orders", "idempotency_key", "ALTER TABLE orders ADD COLUMN idempotency_key VARCHAR(64) DEFAULT NULL"),
         ]
-        for stmt in migration_statements:
+        for tbl, col, stmt in column_migrations:
+            if col in existing_cols.get(tbl, set()):
+                continue
             try:
-                await conn.execute(text(stmt))
+                async with conn.begin_nested():
+                    await conn.execute(text(stmt))
             except Exception as e:
-                logger.debug(f"Migration note (column likely already exists): {e}")
+                logger.debug(f"Migration note for {tbl}.{col}: {e}")
 
     async with AsyncSession(engine) as session:
         # Upsert products
@@ -108,17 +121,10 @@ async def init_db(reset_stock: bool = False):
             existing = res.scalars().first()
             if not existing:
                 session.add(Product(**p))
-            else:
-                existing.price = p["price"]
-                # Do NOT reset stock_qty on restart — preserve live inventory levels.
-                # Only update initial_stock_qty for reference tracking (or when reset_stock=True for test fixtures).
-                existing.initial_stock_qty = p.get("initial_stock_qty", existing.initial_stock_qty or 100)
-                if reset_stock:
-                    existing.stock_qty = p.get("stock_qty", 100)
-                existing.name = p["name"]
-                existing.category = p["category"]
-                existing.icon = p["icon"]
-                existing.is_active = True
+            elif reset_stock:
+                # Preserve admin edits (price/name/category/icon/is_active) across restarts;
+                # only reset stock quantities when test fixtures explicitly request reset_stock=True.
+                existing.stock_qty = p.get("stock_qty", 100)
 
         # Upsert counters
         for c in SEED_COUNTERS:
@@ -145,12 +151,8 @@ async def init_db(reset_stock: bool = False):
                     ))
                     logger.info(f"Seeded admin user: {staff['username']} → Counter {staff['counter_number']} (role: {staff_role})")
                 else:
-                    # Do NOT overwrite existing user PINs on restart — preserves user credentials
-                    existing_user.role = staff_role
-                    existing_user.display_name = staff["display_name"]
-                    existing_user.counter_number = staff["counter_number"]
-                    existing_user.is_active = True
-                    logger.info(f"Verified admin user account exists: {staff['username']} (role: {staff_role})")
+                    # Do NOT overwrite existing admin/staff fields (PIN, role, counter, display name, active status) on restart.
+                    logger.info(f"Verified admin user account exists: {staff['username']} (role: {existing_user.role})")
         elif settings.INITIAL_ADMIN_USERNAME and settings.INITIAL_ADMIN_PIN:
             # Secure initial store admin provisioning for production environments
             res = await session.execute(select(User).where(User.username == settings.INITIAL_ADMIN_USERNAME))

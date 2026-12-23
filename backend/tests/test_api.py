@@ -80,13 +80,13 @@ async def test_create_order_and_lookup(customer_auth_headers):
         assert len(qr_resp.content) > 100
 
 @pytest.mark.asyncio
-async def test_queue_allocation():
+async def test_queue_allocation(customer_auth_headers):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         payload = {
             "customer_name": "Queue Test Customer",
             "items_count": 3
         }
-        response = await client.post("/api/v1/queue/allocate", json=payload)
+        response = await client.post("/api/v1/queue/allocate", json=payload, headers=customer_auth_headers)
         assert response.status_code == 200
         alloc = response.json()
         assert alloc["assigned_counter_number"] is not None

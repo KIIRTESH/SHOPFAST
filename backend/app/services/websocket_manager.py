@@ -47,10 +47,10 @@ class ConnectionManager:
 
     async def broadcast_order_event(self, order_number: str, counter_number: Optional[str], message: WebSocketMessage):
         """
-        Broadcast order event to all relevant authorized channels:
-        the order's direct channel, the assigned counter's channel, the admin channel, and global store channel.
+        Broadcast order event strictly to authorized channels:
+        the order owner's channel, the assigned counter's channel, and the store admin channel.
         """
-        channels = set(["global", "admin"])
+        channels = {"admin"}
         if order_number:
             channels.add(f"order:{order_number}")
         if counter_number:

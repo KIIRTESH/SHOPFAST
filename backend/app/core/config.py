@@ -1,6 +1,36 @@
-from typing import List, Union, Any
+from typing import List, Union, Any, Optional, Tuple
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator, model_validator
+
+
+def normalize_async_database_url(raw_url: Optional[str]) -> Tuple[str, Optional[str]]:
+    """Convert postgres URLs to asyncpg and strip params asyncpg rejects while extracting sslmode."""
+    if not raw_url:
+        return "sqlite+aiosqlite:///./fastshop.db", None
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+asyncpg://"):
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+    if not url.startswith("postgresql+asyncpg://"):
+        return url, None
+
+    parts = urlsplit(url)
+    ssl_mode = None
+    kept_params = []
+    for k, v in parse_qsl(parts.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl == "sslmode":
+            ssl_mode = v.lower()
+        elif kl == "channel_binding":
+            # asyncpg does not accept libpq's channel_binding parameter in the DSN query string
+            continue
+        else:
+            kept_params.append((k, v))
+    clean_url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(kept_params), parts.fragment))
+    return clean_url, ssl_mode
 
 
 class Settings(BaseSettings):
@@ -30,18 +60,24 @@ class Settings(BaseSettings):
     
     # Database configuration (Defaults to async SQLite for instant zero-config testing; easily switchable to PostgreSQL)
     DATABASE_URL: str = "sqlite+aiosqlite:///./fastshop.db"
-    
+    DB_SSL_MODE: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def capture_db_ssl_and_normalize(cls, data: Any) -> Any:
+        if isinstance(data, dict) and data.get("DATABASE_URL"):
+            clean_url, ssl_mode = normalize_async_database_url(data["DATABASE_URL"])
+            data = dict(data)
+            data["DATABASE_URL"] = clean_url
+            if ssl_mode and not data.get("DB_SSL_MODE"):
+                data["DB_SSL_MODE"] = ssl_mode
+        return data
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str | None) -> str:
-        if not v:
-            return "sqlite+aiosqlite:///./fastshop.db"
-        # Render PostgreSQL uses postgres:// or postgresql://
-        if v.startswith("postgres://"):
-            return v.replace("postgres://", "postgresql+asyncpg://", 1)
-        if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
-            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
-        return v
+        clean_url, _ = normalize_async_database_url(v)
+        return clean_url
     
     # In production with PostgreSQL:
     # DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/fastshop"

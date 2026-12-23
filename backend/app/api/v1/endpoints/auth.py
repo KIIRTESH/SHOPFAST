@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -139,23 +140,21 @@ async def guest_session(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Creates or reuses an active guest session token so first-time walk-in shoppers
-    can immediately scan, build a cart, and checkout without a forced signup screen.
+    Creates an isolated guest account and session token per walk-in shopper so
+    each guest gets separate carts, order history, and ownership boundaries.
     """
-    res = await db.execute(select(User).where(User.username == "guest"))
-    user = res.scalars().first()
-    if not user:
-        pin_hash, pin_salt = create_pin_hash("1234")
-        user = User(
-            username="guest",
-            display_name="Guest Shopper",
-            pin_hash=pin_hash,
-            pin_salt=pin_salt,
-            role="customer",
-            is_active=True,
-        )
-        db.add(user)
-        await db.flush()
+    guest_username = f"guest_{secrets.token_hex(6)}"
+    pin_hash, pin_salt = create_pin_hash(secrets.token_urlsafe(24))
+    user = User(
+        username=guest_username,
+        display_name="Guest Shopper",
+        pin_hash=pin_hash,
+        pin_salt=pin_salt,
+        role="customer",
+        is_active=True,
+    )
+    db.add(user)
+    await db.flush()
 
     token = generate_session_token()
     expires = session_expires_at()
@@ -209,7 +208,12 @@ async def change_pin(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Secure PIN change for authenticated user (store admin or staff)."""
+    """Secure PIN change for authenticated non-guest users."""
+    if current_user.username == "guest" or current_user.username.startswith("guest_"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Guest sessions cannot change a PIN. Please create an account.",
+        )
     if not verify_pin(payload.current_pin, current_user.pin_hash, current_user.pin_salt):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

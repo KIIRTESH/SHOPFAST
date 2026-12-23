@@ -271,8 +271,8 @@ async def test_global_revenue_system_wide_and_counter_isolation(admin_auth_heade
         added_revenue = round(new_rev - base_rev, 2)
         assert added_revenue == expected_added, f"Expected added revenue ₹{expected_added}, got ₹{added_revenue}"
 
-        # Counters list should display counter-specific revenue
-        counters_resp = await client.get("/api/v1/counters")
+        # Counters list should display counter-specific revenue for authorized store admin
+        counters_resp = await client.get("/api/v1/counters", headers=admin_auth_headers)
         assert counters_resp.status_code == 200
         counters = {c["counter_number"]: c for c in counters_resp.json()}
 

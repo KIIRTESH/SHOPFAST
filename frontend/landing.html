@@ -2530,9 +2530,9 @@
           </div>
         </div>
 
-        <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
-          <span style="display:block; margin-bottom:6px;">Store Administrator Account (PIN: <code>1234</code>):</span>
-          <button type="button" class="landing-login-chip" onclick="fillLandingAdmin('admin', '1234')">Quick Fill: admin (PIN: 1234)</button>
+        <div id="landingAdminDevQuickFill" style="display:none; font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
+          <span style="display:block; margin-bottom:6px;">Dev Admin Helper:</span>
+          <button type="button" class="landing-login-chip" onclick="fillLandingAdmin('admin', '1234')">Quick Fill: admin</button>
         </div>
 
         <button type="submit" class="landing-btn-submit" id="btnLandingAdminSubmit">
@@ -2573,8 +2573,8 @@
           </div>
         </div>
 
-        <div style="font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
-          <span style="display:block; margin-bottom:6px;">Demo Staff Accounts (PIN: <code>1234</code>):</span>
+        <div id="landingStaffDevQuickFill" style="display:none; font-size:11.5px; color:#94A3B8; margin-bottom:16px;">
+          <span style="display:block; margin-bottom:6px;">Dev Staff Quick-Fill:</span>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
             <button type="button" class="landing-login-chip" onclick="fillLandingStaff('staff01', '1234')">staff01 (C01)</button>
             <button type="button" class="landing-login-chip" onclick="fillLandingStaff('staff02', '1234')">staff02 (C02)</button>
@@ -2583,6 +2583,16 @@
             <button type="button" class="landing-login-chip" onclick="fillLandingStaff('staff07', '1234')">staff07 (C05)</button>
           </div>
         </div>
+        <script>
+          fetch('/health').then(r => r.ok ? r.json() : null).then(d => {
+            if (d && d.environment === 'development') {
+              ['landingAdminDevQuickFill', 'landingStaffDevQuickFill'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'block';
+              });
+            }
+          }).catch(() => {});
+        </script>
 
         <button type="submit" class="landing-btn-submit" id="btnLandingStaffSubmit">
           Sign In & Open Counter Register →
