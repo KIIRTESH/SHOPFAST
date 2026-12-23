@@ -3360,15 +3360,6 @@
       <div class="drawer-nav-item" id="drawerNavAuthItem" onclick="closeDrawer(); showAuthScreen(false);">
         <span class="nav-icon">🔐</span> <span id="drawerNavAuthLabel">Customer Sign In / Sign Up</span>
       </div>
-      <div style="margin:12px 14px 6px; padding-top:10px; border-top:1px solid var(--border); font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
-        Store Operations
-      </div>
-      <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/staff';">
-        <span class="nav-icon">🖥️</span> Staff POS Login
-      </div>
-      <div class="drawer-nav-item" onclick="closeDrawer(); window.location.href='/admin';">
-        <span class="nav-icon">🛡️</span> Store Admin Login
-      </div>
     </div>
     <div class="drawer-footer">
       <button class="drawer-logout-btn" onclick="doLogout()">
@@ -3424,19 +3415,6 @@
         <div style="margin-top:14px; text-align:center;">
           <a href="/" style="font-size:11.5px; color:var(--text-muted); text-decoration:none;">← Return to Store Showcase / Landing Page</a>
         </div>
-
-        <!-- Store Operations: Direct Staff & Admin Login Options -->
-        <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); text-align:center;">
-          <div style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Store Operations & Staff Access</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <a href="/staff" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#60A5FA; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #1E3A8A;">
-              <span>🖥️</span> Staff Login
-            </a>
-            <a href="/admin" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#F8FAFC; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #334155;">
-              <span>🛡️</span> Admin Login
-            </a>
-          </div>
-        </div>
       </div>
 
       <!-- Register Form -->
@@ -3473,19 +3451,6 @@
         <div class="auth-switch-row">Already have an account? <a onclick="showLoginForm()">Log in</a></div>
         <div style="margin-top:14px; text-align:center;">
           <a href="/" style="font-size:11.5px; color:var(--text-muted); text-decoration:none;">← Return to Store Showcase / Landing Page</a>
-        </div>
-
-        <!-- Store Operations: Direct Staff & Admin Login Options -->
-        <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); text-align:center;">
-          <div style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Store Operations & Staff Access</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <a href="/staff" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#60A5FA; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #1E3A8A;">
-              <span>🖥️</span> Staff Login
-            </a>
-            <a href="/admin" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; background:#0F172A; color:#F8FAFC; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; border:1px solid #334155;">
-              <span>🛡️</span> Admin Login
-            </a>
-          </div>
         </div>
       </div>
     </div>
@@ -3719,38 +3684,6 @@
         <div class="security-badge-card">
           <span class="shield-icon">🛡️</span>
           <span>All items are instantly verified at the express counter for a seamless, secure exit.</span>
-        </div>
-
-        <!-- Store Operations: Dedicated Admin & Staff Portal Links -->
-        <div class="store-portals-card" style="margin:16px 0; padding:16px; background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:20px;">⚡</span>
-              <div>
-                <div style="font-size:14px; font-weight:800; color:#0F172A;">Store Operations & Terminals</div>
-                <div style="font-size:11.5px; color:#64748B;">Staff POS register and administrative store management</div>
-              </div>
-            </div>
-            <span style="font-size:10px; font-weight:800; background:#F1F5F9; color:#475569; padding:2px 8px; border-radius:999px; text-transform:uppercase;">Operations</span>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <a href="/admin" style="display:flex; flex-direction:column; gap:4px; padding:12px; background:#0F172A; color:#FFFFFF; border-radius:12px; text-decoration:none; border:1px solid #1E293B;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:18px;">🛡️</span>
-                <span style="font-size:10.5px; color:#94A3B8; font-weight:700;">STORE ADMIN</span>
-              </div>
-              <span style="font-size:13px; font-weight:800; margin-top:4px;">Admin Login</span>
-              <span style="font-size:11px; color:#94A3B8;">Inventory & Analytics ›</span>
-            </a>
-            <a href="/staff" style="display:flex; flex-direction:column; gap:4px; padding:12px; background:linear-gradient(135deg, #1E3A8A 0%, #172554 100%); color:#FFFFFF; border-radius:12px; text-decoration:none; border:1px solid #2563EB;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:18px;">🖥️</span>
-                <span style="font-size:10.5px; color:#93C5FD; font-weight:700;">COUNTER POS</span>
-              </div>
-              <span style="font-size:13px; font-weight:800; margin-top:4px;">Staff Login</span>
-              <span style="font-size:11px; color:#93C5FD;">Verify & Clear Fast-Pass ›</span>
-            </a>
-          </div>
         </div>
       </section>
 

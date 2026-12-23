@@ -225,7 +225,7 @@ async def test_frontend_portal_navigation_and_entrypoints():
     """
     Validates that:
     1. Store Landing (/) exposes clearly visible Customer Sign In/Sign Up, Admin Login, and Staff Login.
-    2. Customer Interface (/shop) has prominent Admin Login and Staff Login in drawer, home screen, and auth cards.
+    2. Customer Interface (/shop) does not expose Admin Login or Staff Login links.
     3. Admin Portal (/admin) contains dedicated login screen and return navigation to Landing and Shop.
     4. Staff POS (/staff) contains dedicated login screen and return navigation to Landing and Shop.
     """
@@ -249,9 +249,9 @@ async def test_frontend_portal_navigation_and_entrypoints():
         shop_html = shop_res.text
         assert "headerAuthBtn" in shop_html
         assert "homeGuestBanner" in shop_html
-        assert "Store Operations &amp; Terminals" in shop_html or "Store Operations & Terminals" in shop_html
-        assert "Admin Login" in shop_html
-        assert "Staff Login" in shop_html
+        assert "Store Operations" not in shop_html
+        assert "Admin Login" not in shop_html
+        assert "Staff Login" not in shop_html
         assert "drawerNavAuthItem" in shop_html
         assert "authLoginCard" in shop_html
         assert "authRegisterCard" in shop_html

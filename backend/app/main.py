@@ -86,6 +86,8 @@ async def security_and_camera_headers(request: Request, call_next):
     # Ensure browsers grant camera permission to this application
     response.headers["Permissions-Policy"] = "camera=*, microphone=(), geolocation=()"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 app.add_middleware(

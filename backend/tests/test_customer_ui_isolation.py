@@ -14,6 +14,14 @@ async def test_customer_ui_has_no_staff_or_admin_terminal_entry_points():
         assert "Staff POS Terminal" not in html
         assert "Admin Terminal" not in html
         assert "Admin Management" not in html
+        assert "Staff POS Login" not in html
+        assert "Store Admin Login" not in html
+        assert "Staff Login" not in html
+        assert "Admin Login" not in html
+        assert 'href="/staff"' not in html
+        assert 'href="/admin"' not in html
+        assert "window.location.href='/staff'" not in html
+        assert "window.location.href='/admin'" not in html
         assert "authCounterSelectCard" not in html
         assert "launchAdminTerminal" not in html
 
