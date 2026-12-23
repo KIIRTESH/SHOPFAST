@@ -650,7 +650,7 @@ class AdminService:
                     order_number=o.order_number,
                     customer_identifier=o.customer_identifier,
                     total_amount=o.total_amount,
-                    items_count=len(o.items),
+                    items_count=sum(itm.quantity for itm in o.items),
                     payment_method=o.payment_method,
                     payment_status=o.payment_status,
                     verification_status=o.verification_status or ("CLEARED" if o.is_verified_by_cashier else "PENDING"),

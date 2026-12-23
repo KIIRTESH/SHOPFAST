@@ -103,12 +103,18 @@
       padding: 0;
     }
 
+    html,
+    body {
+      width: 100%;
+    }
+
     body {
       font-family: var(--font-sans);
       background: var(--bg);
       color: var(--text-main);
       display: flex;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
@@ -130,10 +136,12 @@
     }
 
     .brand-header {
-      padding: 22px 20px 18px;
+      padding: 20px 16px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
       border-bottom: 1px solid var(--sb-border);
     }
 
@@ -266,6 +274,8 @@
        ========================================================================= */
     main.main-viewport {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       display: flex;
       flex-direction: column;
       overflow-y: auto;
@@ -280,6 +290,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
       position: sticky;
       top: 0;
       z-index: 40;
@@ -300,7 +312,8 @@
     .header-chips-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 8px 10px;
     }
 
     .pill-chip {
@@ -312,6 +325,7 @@
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.02em;
+      white-space: nowrap;
     }
 
     .pill-chip.status-active {
@@ -1374,6 +1388,18 @@
       background: #DC2626;
       border-color: #EF4444;
     }
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+      aside.sidebar { width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid var(--sb-border); }
+      .sidebar-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; }
+      .sidebar-nav .nav-item { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; }
+      .sidebar-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; }
+      main.main-viewport { width: 100%; min-width: 0; overflow-y: visible; overflow-x: hidden; }
+      header.terminal-header { position: static; padding: 12px 14px; }
+      .tab-content { padding: 14px; }
+      .header-clock { border-left: none; padding-left: 0; text-align: left; }
+      .data-table-wrap, table.data-table { display: block; overflow-x: auto; max-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -1442,8 +1468,8 @@
 
     <!-- Top Navy Control Header -->
     <header class="terminal-header">
-      <div style="display:flex; align-items:center; gap:14px;">
-        <a href="/" class="btn-action-secondary" style="text-decoration:none; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:6px 12px; color:var(--text-main); border-color:var(--border-strong); background:var(--surface);" title="Go to Customer Self-Checkout">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0; flex-wrap:wrap;">
+        <a href="/" class="btn-action-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:6px 12px; color:var(--text-main); border-color:var(--border-strong); background:var(--surface); white-space:nowrap; flex-shrink:0;" title="Go to Customer Self-Checkout">
           ← Return to Store
         </a>
         <div class="header-titles">
@@ -1611,7 +1637,7 @@
           <!-- Barcode Input Box -->
           <div class="scan-input-group">
             <input type="text" id="manualBarcodeInput" class="scan-input" placeholder="Scan barcode or enter SKU..." autofocus onkeydown="handleBarcodeKey(event)" disabled>
-            <button class="btn-action-primary" id="btnManualScan" onclick="submitManualBarcode()" disabled>
+            <button class="btn-action-primary" id="btnManualScan" onclick="submitManualBarcode()" style="white-space:nowrap; flex-shrink:0;" disabled>
               Scan Item
             </button>
           </div>
@@ -2200,34 +2226,44 @@
       try { loadStaffActiveOrders(); } catch (e) { console.warn('Active orders load error:', e); }
     }
 
-    // Live WebSocket connection
-    function connectWebSocket() {
+    // Live WebSocket connection (prevents duplicate reconnect storms on logout/re-login)
+    let staffWsTimer = null;
+    let lastQueueSig = '';
+    function stopStaffWebSocket() {
+      if (staffWsTimer) { clearTimeout(staffWsTimer); staffWsTimer = null; }
       if (state.ws) {
-        try { state.ws.close(); } catch (_) {}
+        try { state.ws.onclose = null; state.ws.close(); } catch (_) {}
+        state.ws = null;
       }
+    }
+
+    function connectWebSocket() {
+      stopStaffWebSocket();
+      if (!authToken || !state.assignedCounter) return;
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const tokenQuery = authToken ? `token=${encodeURIComponent(authToken)}` : '';
+      const tokenQuery = `token=${encodeURIComponent(authToken)}`;
       const wsUrl = `${protocol}//${location.host}/api/v1/ws/counter/${encodeURIComponent(state.assignedCounter)}?${tokenQuery}`;
       try {
-        state.ws = new WebSocket(wsUrl);
-        state.ws.onopen = () => {
+        const ws = new WebSocket(wsUrl);
+        state.ws = ws;
+        ws.onopen = () => {
           document.getElementById('sidebarWsStatus').textContent = 'Online';
-          // Reload current counter data after connect/reconnect so missed events are recovered
           loadStaffDashboard();
           loadStaffActiveOrders();
           if (document.getElementById('tab-transactions')?.classList.contains('active')) {
             loadStaffTransactions();
           }
         };
-        state.ws.onmessage = (event) => {
+        ws.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
             handleWsMessage(msg);
           } catch (_) {}
         };
-        state.ws.onclose = () => {
+        ws.onclose = () => {
+          if (state.ws !== ws || !authToken) return;
           document.getElementById('sidebarWsStatus').textContent = 'Connecting...';
-          setTimeout(connectWebSocket, 4000);
+          staffWsTimer = setTimeout(connectWebSocket, 4000);
         };
       } catch (_) {}
     }
@@ -2272,14 +2308,22 @@
     function renderIncomingQueueChips(orders) {
       const chipList = document.getElementById('incomingOrdersChipList');
       if (!orders || orders.length === 0) {
-        chipList.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">Waiting for next paid customer...</span>';
+        if (lastQueueSig !== 'EMPTY') {
+          lastQueueSig = 'EMPTY';
+          chipList.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">Waiting for next paid customer...</span>';
+        }
         return;
       }
 
+      const activeNum = state.activeOrder ? state.activeOrder.order_number : '';
+      const sig = activeNum + '|' + orders.map(o => `${o.order_number}:${o.items_expected_count}:${o.total_amount}`).join(',');
+      if (sig === lastQueueSig) return;
+      lastQueueSig = sig;
+
       chipList.innerHTML = orders.map(o => `
-        <button class="order-queue-chip ${state.activeOrder && state.activeOrder.order_number === o.order_number ? 'active' : ''}" onclick="selectOrderForVerification('${o.order_number}')">
+        <button class="order-queue-chip ${activeNum === o.order_number ? 'active' : ''}" onclick="selectOrderForVerification('${o.order_number}')">
           <span>⚡ #${o.order_number}</span>
-          <span style="font-size:11px; opacity:0.8;">(${o.items_expected_count} items • ₹${o.total_amount.toFixed(2)})</span>
+          <span style="font-size:11px; opacity:0.8;">(${o.items_expected_count} ${o.items_expected_count === 1 ? 'item' : 'items'} • ₹${o.total_amount.toFixed(2)})</span>
         </button>
       `).join('');
     }
@@ -2591,7 +2635,7 @@
             <tr>
               <td><strong style="font-family:var(--font-mono);">#${t.order_number}</strong></td>
               <td>${t.customer_identifier || 'Walk-in'}</td>
-              <td>${t.items_count} items</td>
+              <td>${t.items_count} ${t.items_count === 1 ? 'item' : 'items'}</td>
               <td><strong style="font-family:var(--font-mono);">₹${t.total_amount.toFixed(2)}</strong></td>
               <td><span class="status-badge ${t.verification_status.toLowerCase()}">${t.verification_status}</span></td>
               <td style="font-size:12px; color:var(--text-muted);">${new Date(t.created_at).toLocaleTimeString()}</td>
@@ -2777,12 +2821,18 @@
     async function staffLogout() {
       const currentToken = authToken;
       authToken = null;
+      state.activeOrder = null;
+      lastQueueSig = '';
       localStorage.removeItem('SHOPFAST_STAFF_TOKEN');
       localStorage.removeItem('SHOPFAST_STAFF_COUNTER');
-      if (state.ws) {
-        try { state.ws.close(); } catch (_) {}
-        state.ws = null;
-      }
+      stopStaffWebSocket();
+      const chipList = document.getElementById('incomingOrdersChipList');
+      if (chipList) chipList.innerHTML = '';
+      const dashTbody = document.getElementById('dashRecentTxTableBody');
+      if (dashTbody) dashTbody.innerHTML = '';
+      const verifyBtn = document.querySelector('.sidebar-nav .nav-item[data-tab="tab-verify"]');
+      if (verifyBtn && typeof switchTab === 'function') switchTab('tab-verify');
+      document.getElementById('sidebarWsStatus').textContent = 'Offline';
       if (currentToken) {
         try {
           await fetch(API_BASE + '/api/v1/auth/logout', {

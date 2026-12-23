@@ -6,6 +6,7 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5.0">
   <meta name="theme-color" content="#0F172A">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="FASTSHOP">
@@ -116,19 +117,23 @@
 
     html,
     body {
+      width: 100%;
       font-family: var(--font-main);
-      background-color: #F1F5F9;
+      background-color: var(--bg);
       color: var(--text-main);
       min-height: 100vh;
+      min-height: 100dvh;
       line-height: 1.45;
       overflow-x: hidden;
     }
 
     /* Mobile-First Container Frame */
     .app-frame {
+      width: 100%;
       max-width: 480px;
       margin: 0 auto;
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--bg);
       display: flex;
       flex-direction: column;
@@ -136,16 +141,17 @@
       box-shadow: 0 0 60px rgba(15, 23, 42, 0.09);
     }
 
-    @media (min-width: 520px) {
+    @media (min-width: 520px) and (max-width: 767px) {
       body {
-        padding: 24px 0;
+        padding: 16px 0;
+        background-color: #F1F5F9;
       }
 
       .app-frame {
         border-radius: var(--radius-xl);
         overflow: hidden;
         border: 1px solid var(--border-strong);
-        min-height: calc(100vh - 48px);
+        min-height: calc(100vh - 32px);
       }
     }
 
@@ -493,6 +499,13 @@
       line-height: 1.2;
       color: white;
       margin-bottom: 8px;
+      max-width: calc(100% - 88px);
+    }
+
+    @media (max-width: 380px) {
+      .home-hero-card h1 {
+        font-size: 21px;
+      }
     }
 
     .home-hero-card p {
@@ -3362,6 +3375,128 @@
   .error-state-box .error-icon { font-size: 40px; margin-bottom: 12px; display: block; }
   .error-state-box .error-msg { font-size: 14px; font-weight: 700; color: #DC2626; margin-bottom: 12px; }
 
+  /* =========================================================================
+     RESPONSIVE TABLET & DESKTOP LAYOUT (>= 768px)
+     Preserves the mobile layout (< 768px) while expanding cleanly on desktop.
+     ========================================================================= */
+  @media (min-width: 768px) {
+    .app-frame {
+      max-width: 100%;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    .top-header {
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+
+    .store-pill {
+      max-width: 240px;
+    }
+
+    .store-pill #storeNameText {
+      max-width: 180px;
+    }
+
+    .screen-content {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 104px;
+    }
+
+    #screen-scanner .scanner-view-wrap,
+    #screen-success,
+    #screen-cleared-thanks,
+    #screen-regular-checkout {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .demo-shelf-grid {
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .modal-sheet {
+      max-width: 520px;
+    }
+
+    .quick-demo-bar {
+      width: min(calc(100vw - 32px), 600px);
+      padding: 6px;
+    }
+
+    .quick-demo-bar button.nav-btn {
+      flex-direction: row;
+      gap: 6px;
+      font-size: 13px;
+      padding: 8px 14px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .top-header {
+      padding-left: max(24px, calc((100% - 1200px) / 2 + 24px));
+      padding-right: max(24px, calc((100% - 1200px) / 2 + 24px));
+    }
+
+    #screen-user-home.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+      grid-template-areas:
+        "guest  guest"
+        "banner banner"
+        "hero   mall"
+        "cta    info"
+        "safety info"
+        "shelf  shelf";
+      column-gap: 24px;
+      row-gap: 16px;
+      align-items: start;
+    }
+
+    #homeGuestBanner { grid-area: guest; margin: 0 !important; }
+    #homeActivePassBanner { grid-area: banner; margin: 0 !important; }
+    #screen-user-home .home-hero-card { grid-area: hero; margin: 0; }
+    #screen-user-home .start-scan-box { grid-area: cta; margin: 0; }
+    #screen-user-home .mall-location-card { grid-area: mall; margin: 0; }
+    #screen-user-home .info-section-card { grid-area: info; margin: 0; }
+    #screen-user-home .security-badge-card { grid-area: safety; margin: 0; }
+    #screen-user-home .demo-shelf-card { grid-area: shelf; margin: 0; }
+
+    #cartPopulatedView:not([style*="display: none"]) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
+      grid-template-areas:
+        "items summary"
+        "items choices"
+        "items notice";
+      column-gap: 24px;
+      row-gap: 14px;
+      align-items: start;
+    }
+
+    #cartPopulatedView .cart-items-container { grid-area: items; margin: 0; }
+    #cartPopulatedView .order-summary-card { grid-area: summary; margin: 0; }
+    #cartPopulatedView .checkout-decision-wrap { grid-area: choices; margin: 0; }
+    #cartPopulatedView .blue-lock-notice { grid-area: notice; margin: 0 !important; }
+  }
+
+  @media (min-width: 1280px) {
+    .history-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   </style>
 </head>
 
@@ -3442,7 +3577,7 @@
             ← Landing Page
           </a>
           <button type="button" class="auth-close-btn" onclick="hideAuthScreen()" style="display:none; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">✕ Close</button>
-          <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">Sai Supermarket</span>
+          <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">ShopFast</span>
         </div>
         <div class="auth-brand-row"><span class="auth-bolt">⚡</span>ShopFast</div>
         <div class="auth-title">Welcome to Self-Checkout</div>
@@ -3486,7 +3621,7 @@
             ← Landing Page
           </a>
           <button type="button" class="auth-close-btn" onclick="hideAuthScreen()" style="display:none; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer;">✕ Close</button>
-          <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">Sai Supermarket</span>
+          <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono); font-weight:600;">ShopFast</span>
         </div>
         <div class="auth-brand-row"><span class="auth-bolt">⚡</span>ShopFast</div>
         <div class="auth-title">Create account</div>
@@ -4328,14 +4463,9 @@
            =================================================================== -->
       <section id="screen-history" class="screen">
         <div class="screen-title-row" style="align-items:center;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <button class="header-back-btn" onclick="appGoBack()" title="Back" aria-label="Go Back" style="padding:6px 12px;">
-              ← Back
-            </button>
-            <div>
-              <h2 class="screen-title" style="margin:0;">Order History</h2>
-              <p class="screen-subtitle" style="margin:0;">Your past ShopFast transactions</p>
-            </div>
+          <div>
+            <h2 class="screen-title" style="margin:0;">Order History</h2>
+            <p class="screen-subtitle" style="margin:0;">Your past ShopFast transactions</p>
           </div>
         </div>
         <!-- Loading state -->
@@ -5262,7 +5392,11 @@
     /* =========================================================================
        6. FINANCIALS
        ========================================================================= */
-    const money = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const money = n => {
+      const val = round2(n);
+      const frac = Number.isInteger(val) ? 0 : 2;
+      return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: frac, maximumFractionDigits: 2 });
+    };
 
     function calculateTotals() {
       const items = Object.values(state.cart);

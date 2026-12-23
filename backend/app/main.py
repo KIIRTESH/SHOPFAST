@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 import logging
 from fastapi import FastAPI, status, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
+from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.api.v1.router import api_v1_router
@@ -101,6 +101,11 @@ app.add_middleware(
 
 # API routes — canonical versioned prefix
 app.include_router(api_v1_router, prefix=settings.API_V1_STR)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.get("/health/live", tags=["Health"])
