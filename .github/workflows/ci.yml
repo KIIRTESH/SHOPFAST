@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Backend tests & frontend syntax
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'EOF'
+          import os, re, subprocess, tempfile
+          ok = True
+          for rel in ("frontend/index.html", "frontend/staff.html", "frontend/admin.html"):
+              html = open(rel, encoding="utf-8").read()
+              for idx, code in enumerate(re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html)):
+                  if not code.strip():
+                      continue
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                      tf.write(code)
+                      path = tf.name
+                  try:
+                      res = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+                      if res.returncode != 0:
+                          ok = False
+                          print(f"{rel} script #{idx} FAILED:\n{res.stderr}")
+                  finally:
+                      os.unlink(path)
+              print(f"{rel}: checked")
+          raise SystemExit(0 if ok else 1)
+          EOF
+
+      - name: Run backend test suite
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite+aiosqlite:////tmp/ci_shopfast.db
+          ENVIRONMENT: development
+        run: python -m pytest -q

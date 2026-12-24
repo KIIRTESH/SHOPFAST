@@ -5500,10 +5500,16 @@
 
     let activeStopPromise = null;
     let videoAttrObserver = null;
+    let scannerLibRetryTimer = null;
+    let scannerLibRetryCount = 0;
 
     async function stopCameraScanner(reason = '') {
       cameraSessionId++;
-      isCameraStarting = false;
+      if (scannerLibRetryTimer) {
+        clearTimeout(scannerLibRetryTimer);
+        scannerLibRetryTimer = null;
+      }
+      scannerLibRetryCount = 0;
       if (videoAttrObserver) {
         try { videoAttrObserver.disconnect(); } catch (_) {}
         videoAttrObserver = null;
@@ -5512,18 +5518,25 @@
         clearInterval(state.suppressPausedTimer);
         state.suppressPausedTimer = null;
       }
-      if (activeStopPromise) {
+      state.isTorchOn = false;
+      const torchBtn = document.getElementById('torchBtnEl');
+      if (torchBtn) torchBtn.classList.remove('active');
+      while (activeStopPromise) {
         try { await activeStopPromise; } catch (_) {}
       }
       if (state.scannerInstance) {
         const inst = state.scannerInstance;
         state.scannerInstance = null;
-        activeStopPromise = (async () => {
+        const p = (async () => {
           try { await inst.stop(); } catch (_) {}
           await new Promise(r => setTimeout(r, 150));
         })();
-        await activeStopPromise;
-        activeStopPromise = null;
+        activeStopPromise = p;
+        try {
+          await p;
+        } finally {
+          if (activeStopPromise === p) activeStopPromise = null;
+        }
       }
       // Belt-and-suspenders: stop any lingering video tracks in the DOM
       document.querySelectorAll('#reader video').forEach(v => {
@@ -6053,7 +6066,6 @@
     let availableCameras = [];
     let currentCameraIndex = 0;
     let cameraSessionId = 0;
-    let isCameraStarting = false;
 
     const _scanParams = new URLSearchParams(window.location.search);
     const SCAN_DEBUG = _scanParams.get('scandebug') === '1';
@@ -6144,7 +6156,7 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && state.currentScreen === 'screen-scanner') {
+      if (document.hidden && (state.currentScreen === 'screen-scanner' || state.scannerInstance)) {
         stopCameraScanner('hidden');
       }
     });
@@ -6160,9 +6172,27 @@
       const switchBtn = document.getElementById('cameraSwitchBtnEl');
 
       if (!window.Html5Qrcode) {
+        if (state.currentScreen !== 'screen-scanner') return;
+        if (scannerLibRetryCount >= 10) {
+          scannerLibRetryCount = 0;
+          if (statusLabel) {
+            statusLabel.innerHTML = 'Scanner library failed to load &nbsp;<button onclick="initCameraScanner()" style="padding:4px 12px;border-radius:6px;background:var(--primary);color:#fff;border:none;cursor:pointer;font-size:12px;font-weight:700;">Retry</button>';
+          }
+          return;
+        }
+        scannerLibRetryCount++;
         if (statusLabel) statusLabel.textContent = 'Scanner library loading...';
-        setTimeout(() => initCameraScanner(preferredCameraId), 600);
+        if (scannerLibRetryTimer) clearTimeout(scannerLibRetryTimer);
+        scannerLibRetryTimer = setTimeout(() => {
+          scannerLibRetryTimer = null;
+          if (state.currentScreen === 'screen-scanner') initCameraScanner(preferredCameraId);
+        }, 600);
         return;
+      }
+      scannerLibRetryCount = 0;
+      if (scannerLibRetryTimer) {
+        clearTimeout(scannerLibRetryTimer);
+        scannerLibRetryTimer = null;
       }
 
       // Check HTTPS / Secure Context (allow localhost & 127.0.0.1 for development)
@@ -6180,23 +6210,29 @@
 
       // Single scanner instance guard: finish stopping any previous session before starting
       const session = ++cameraSessionId;
-      isCameraStarting = true;
+      state.isTorchOn = false;
+      const torchBtnEl = document.getElementById('torchBtnEl');
+      if (torchBtnEl) torchBtnEl.classList.remove('active');
       if (videoAttrObserver) {
         try { videoAttrObserver.disconnect(); } catch (_) {}
         videoAttrObserver = null;
       }
-      if (activeStopPromise) {
+      while (activeStopPromise) {
         try { await activeStopPromise; } catch (_) {}
       }
       if (state.scannerInstance) {
         const oldInst = state.scannerInstance;
         state.scannerInstance = null;
-        activeStopPromise = (async () => {
+        const p = (async () => {
           try { await oldInst.stop(); } catch (_) {}
           await new Promise(r => setTimeout(r, 150));
         })();
-        await activeStopPromise;
-        activeStopPromise = null;
+        activeStopPromise = p;
+        try {
+          await p;
+        } finally {
+          if (activeStopPromise === p) activeStopPromise = null;
+        }
       }
       if (session !== cameraSessionId) return;
       document.querySelectorAll('#reader video').forEach(v => {
@@ -6209,10 +6245,7 @@
       });
 
       const readerEl = document.getElementById('reader');
-      if (!readerEl) {
-        isCameraStarting = false;
-        return;
-      }
+      if (!readerEl) return;
       readerEl.innerHTML = '';
 
       if (statusLabel) statusLabel.textContent = 'Starting camera...';
@@ -6394,6 +6427,7 @@
 
             // Optimize video track (continuous autofocus + auto exposure if supported)
             setTimeout(() => {
+              if (session !== cameraSessionId) return;
               const video = document.querySelector('#reader video');
               if (video) {
                 applyIosVideoAttrs(video);
@@ -6414,11 +6448,17 @@
 
             // Enumerate devices now that permission is active to populate switcher dropdown
             Html5Qrcode.getCameras().then(cams => {
+              if (session !== cameraSessionId) return;
               if (cams && cams.length > 0) {
                 availableCameras = cams;
+                const activeVid = document.querySelector('#reader video');
+                const activeTrack = activeVid && activeVid.srcObject && activeVid.srcObject.getVideoTracks ? activeVid.srcObject.getVideoTracks()[0] : null;
+                const activeDeviceId = (typeof constraint === 'string') ? constraint : (activeTrack && typeof activeTrack.getSettings === 'function' ? activeTrack.getSettings().deviceId : null);
+                const foundIdx = activeDeviceId ? cams.findIndex(c => c.id === activeDeviceId) : -1;
+                if (foundIdx >= 0) currentCameraIndex = foundIdx;
                 if (selectEl && cams.length > 1) {
                   selectEl.innerHTML = cams.map((c, idx) =>
-                    `<option value="${c.id}" ${typeof constraint === 'string' && constraint === c.id ? 'selected' : ''}>${c.label || ('Camera ' + (idx + 1))}</option>`
+                    `<option value="${escapeHtml(c.id)}" ${activeDeviceId && activeDeviceId === c.id ? 'selected' : ''}>${escapeHtml(c.label || ('Camera ' + (idx + 1)))}</option>`
                   ).join('');
                   selectEl.style.display = 'inline-block';
                   if (switchBtn) switchBtn.style.display = 'inline-flex';
@@ -6467,10 +6507,6 @@
         if (statusLabel && session === cameraSessionId) {
           statusLabel.innerHTML = `Scanner error &nbsp;<button onclick="initCameraScanner()" style="padding:4px 12px;border-radius:6px;background:var(--primary);color:#fff;border:none;cursor:pointer;font-size:12px;font-weight:700;">Retry</button>`;
         }
-      } finally {
-        if (session === cameraSessionId) {
-          isCameraStarting = false;
-        }
       }
     }
 
@@ -6487,6 +6523,8 @@
 
     function switchCustomerCamera(cameraId) {
       if (!cameraId) return;
+      const idx = availableCameras.findIndex(c => c.id === cameraId);
+      if (idx >= 0) currentCameraIndex = idx;
       initCameraScanner(cameraId);
     }
 
