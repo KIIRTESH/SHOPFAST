@@ -5091,7 +5091,7 @@
       try {
         const hash = showRegister ? '#register' : '#login';
         if (window.location.hash !== hash) {
-          history.replaceState({ screenId: 'auth', authMode: hash }, '', '/shop' + hash);
+          history.replaceState({ screenId: 'auth', authMode: hash }, '', '/shop' + window.location.search + hash);
         }
       } catch (_) {}
     }
@@ -5100,7 +5100,7 @@
       document.getElementById('authScreenWrap').style.display = 'none';
       if (window.location.hash === '#login' || window.location.hash === '#register') {
         try {
-          history.replaceState({ screenId: state.currentScreen || 'screen-user-home' }, '', '/shop#home');
+          history.replaceState({ screenId: state.currentScreen || 'screen-user-home' }, '', '/shop' + window.location.search + '#home');
         } catch (_) {}
       }
     }
@@ -5225,7 +5225,7 @@
       clearPendingCheckoutKey();
       closeDrawer();
       try {
-        history.replaceState({ screenId: 'auth', loggedOut: true }, '', '/shop#login');
+        history.replaceState({ screenId: 'auth', loggedOut: true }, '', '/shop' + window.location.search + '#login');
       } catch (_) {}
       showAuthScreen(false);
       render();
@@ -5498,18 +5498,32 @@
       if (activeBtn) updateNavIndicator(activeBtn, true);
     }
 
-    async function stopCameraScanner() {
+    let activeStopPromise = null;
+    let videoAttrObserver = null;
+
+    async function stopCameraScanner(reason = '') {
       cameraSessionId++;
       isCameraStarting = false;
+      if (videoAttrObserver) {
+        try { videoAttrObserver.disconnect(); } catch (_) {}
+        videoAttrObserver = null;
+      }
       if (state.suppressPausedTimer) {
         clearInterval(state.suppressPausedTimer);
         state.suppressPausedTimer = null;
       }
+      if (activeStopPromise) {
+        try { await activeStopPromise; } catch (_) {}
+      }
       if (state.scannerInstance) {
         const inst = state.scannerInstance;
         state.scannerInstance = null;
-        try { await inst.stop(); } catch (_) {}
-        await new Promise(r => setTimeout(r, 150));
+        activeStopPromise = (async () => {
+          try { await inst.stop(); } catch (_) {}
+          await new Promise(r => setTimeout(r, 150));
+        })();
+        await activeStopPromise;
+        activeStopPromise = null;
       }
       // Belt-and-suspenders: stop any lingering video tracks in the DOM
       document.querySelectorAll('#reader video').forEach(v => {
@@ -5522,6 +5536,12 @@
       });
       const readerEl = document.getElementById('reader');
       if (readerEl) readerEl.innerHTML = '';
+      if (reason === 'hidden') {
+        const statusLabel = document.getElementById('scannerStatusLabel');
+        if (statusLabel) {
+          statusLabel.innerHTML = 'Camera paused &nbsp;<button onclick="initCameraScanner()" style="padding:4px 12px;border-radius:6px;background:var(--primary);color:#fff;border:none;cursor:pointer;font-size:12px;font-weight:700;">Resume</button>';
+        }
+      }
     }
 
     function appGoBack() {
@@ -5581,7 +5601,18 @@
         if (closeBtn) closeBtn.style.display = 'flex';
         if (contBtn) contBtn.style.display = 'none';
         if (bellBtn) bellBtn.style.display = 'none';
-        setTimeout(initCameraScanner, 200);
+        // Preserve direct call for iOS user activation; use rAF delay for Android auto-start
+        const hasActiveGesture = !!(navigator.userActivation && navigator.userActivation.isActive);
+        if (hasActiveGesture) {
+          initCameraScanner();
+        } else if (/Android/i.test(navigator.userAgent)) {
+          requestAnimationFrame(() => initCameraScanner());
+        } else {
+          const statusLabel = document.getElementById('scannerStatusLabel');
+          if (statusLabel) {
+            statusLabel.innerHTML = 'Tap to start camera &nbsp;<button onclick="initCameraScanner()" style="padding:4px 12px;border-radius:6px;background:var(--primary);color:#fff;border:none;cursor:pointer;font-size:12px;font-weight:700;">Start Camera</button>';
+          }
+        }
       } else if (screenId === 'screen-cart') {
         if (closeBtn) closeBtn.style.display = 'none';
         if (contBtn) contBtn.style.display = 'flex';
@@ -6024,6 +6055,105 @@
     let cameraSessionId = 0;
     let isCameraStarting = false;
 
+    const _scanParams = new URLSearchParams(window.location.search);
+    const SCAN_DEBUG = _scanParams.get('scandebug') === '1';
+    const USE_WASM_DECODER = _scanParams.get('decoder') === 'wasm';
+    const HAD_NATIVE_BARCODE_DETECTOR = ('BarcodeDetector' in window);
+    const WASM_POLYFILL_URL = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/iife/polyfill.js';
+    const IS_IOS_DEVICE = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const IS_STANDALONE_MODE = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+
+    let wasmPolyfillLoaded = false;
+    let wasmPolyfillPromise = null;
+
+    function ensureWasmDecoderLoaded() {
+      if (!USE_WASM_DECODER) return Promise.resolve(false);
+      if (wasmPolyfillLoaded) return Promise.resolve(true);
+      if (wasmPolyfillPromise) return wasmPolyfillPromise;
+      wasmPolyfillPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = WASM_POLYFILL_URL;
+        s.async = true;
+        s.onload = () => {
+          wasmPolyfillLoaded = true;
+          resolve(true);
+        };
+        s.onerror = () => {
+          console.warn('WASM barcode-detector polyfill failed to load; using default decoder');
+          resolve(false);
+        };
+        document.head.appendChild(s);
+      });
+      return wasmPolyfillPromise;
+    }
+
+    // Load opt-in WASM polyfill at page load so initCameraScanner stays synchronous under user tap
+    if (USE_WASM_DECODER) ensureWasmDecoderLoaded();
+
+    const scanDebug = SCAN_DEBUG ? {
+      cameraLabel: '—',
+      videoSize: '—',
+      decoder: '—',
+      cameraStartedAt: 0,
+      lastNewBarcodeAt: 0,
+      firstDecodeMs: null,
+      seenBarcodes: {},
+      recentBarcodes: []
+    } : null;
+
+    function getActiveDecoderLabel() {
+      try {
+        if (HAD_NATIVE_BARCODE_DETECTOR && window.BarcodeDetector) return 'native BarcodeDetector';
+        if (wasmPolyfillLoaded && window.BarcodeDetector) return 'WASM (barcode-detector@3.2.5)';
+      } catch (_) {}
+      return 'html5-qrcode JS';
+    }
+
+    function updateScanDebugPanel() {
+      if (!SCAN_DEBUG || !scanDebug) return;
+      let panel = document.getElementById('scanDebugPanel');
+      if (!panel) {
+        const host = document.querySelector('#screen-scanner .scanner-view-wrap');
+        if (!host) return;
+        panel = document.createElement('pre');
+        panel.id = 'scanDebugPanel';
+        panel.style.cssText = 'margin:8px 0;padding:10px;border-radius:10px;background:#0F172A;color:#E2E8F0;font:11px/1.45 var(--font-mono,monospace);white-space:pre-wrap;word-break:break-word;border:1px solid #334155;';
+        host.appendChild(panel);
+      }
+      const firstStr = scanDebug.firstDecodeMs == null ? '—' : `${scanDebug.firstDecodeMs} ms`;
+      const lastStr = scanDebug.recentBarcodes.length ? scanDebug.recentBarcodes.join(', ') : '—';
+      panel.textContent =
+        `[Scan Diagnostics ?scandebug=1]\n` +
+        `UA: ${navigator.userAgent}\n` +
+        `iOS: ${IS_IOS_DEVICE ? 'yes' : 'no'} | Standalone: ${IS_STANDALONE_MODE ? 'yes' : 'no'}\n` +
+        `Camera: ${scanDebug.cameraLabel}\n` +
+        `Video: ${scanDebug.videoSize}\n` +
+        `Decoder: ${scanDebug.decoder}\n` +
+        `First decode (from start): ${firstStr}\n` +
+        `Last 5 new barcodes (first decode): ${lastStr}`;
+    }
+
+    function applyIosVideoAttrs(video) {
+      if (!video) return;
+      video.playsInline = true;
+      video.muted = true;
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.setAttribute('autoplay', 'true');
+      video.setAttribute('muted', 'true');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.currentScreen === 'screen-scanner') {
+        stopCameraScanner('hidden');
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (state.currentScreen === 'screen-scanner' || state.scannerInstance) {
+        stopCameraScanner();
+      }
+    });
+
     async function initCameraScanner(preferredCameraId = null) {
       const statusLabel = document.getElementById('scannerStatusLabel');
       const selectEl = document.getElementById('customerCameraSelect');
@@ -6046,13 +6176,29 @@
         return;
       }
 
-      // Stop previous instance cleanly without canceling the incoming session
+      if (SCAN_DEBUG) updateScanDebugPanel();
+
+      // Single scanner instance guard: finish stopping any previous session before starting
+      const session = ++cameraSessionId;
+      isCameraStarting = true;
+      if (videoAttrObserver) {
+        try { videoAttrObserver.disconnect(); } catch (_) {}
+        videoAttrObserver = null;
+      }
+      if (activeStopPromise) {
+        try { await activeStopPromise; } catch (_) {}
+      }
       if (state.scannerInstance) {
         const oldInst = state.scannerInstance;
         state.scannerInstance = null;
-        try { await oldInst.stop(); } catch (_) {}
-        await new Promise(r => setTimeout(r, 150));
+        activeStopPromise = (async () => {
+          try { await oldInst.stop(); } catch (_) {}
+          await new Promise(r => setTimeout(r, 150));
+        })();
+        await activeStopPromise;
+        activeStopPromise = null;
       }
+      if (session !== cameraSessionId) return;
       document.querySelectorAll('#reader video').forEach(v => {
         try {
           if (v.srcObject) {
@@ -6061,10 +6207,6 @@
           }
         } catch (_) {}
       });
-
-      // Increment session ID to cancel any concurrent or obsolete startup calls
-      const session = ++cameraSessionId;
-      isCameraStarting = true;
 
       const readerEl = document.getElementById('reader');
       if (!readerEl) {
@@ -6096,25 +6238,30 @@
 
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
-        // Build prioritized constraints list:
-        const candidateConstraints = [];
-
-        // 1. User preferred deviceId if explicitly selected
+        // Build prioritized attempt list.
+        // html5-qrcode 2.3.8 ignores start()'s first arg when config.videoConstraints is set,
+        // so only the first auto-start attempt carries the ideal 1280x720 rear-camera videoConstraints.
+        const attempts = [];
         if (preferredCameraId) {
-          candidateConstraints.push(preferredCameraId);
+          attempts.push({
+            constraint: preferredCameraId,
+            videoConstraints: { deviceId: { exact: preferredCameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          });
+        } else {
+          attempts.push({
+            constraint: { facingMode: "environment" },
+            videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+          });
         }
 
-        // 2. Mobile devices prioritize rear environment camera for barcodes
+        const candidateConstraints = [];
         if (isMobile) {
           candidateConstraints.push({ facingMode: "environment" });
           candidateConstraints.push({ facingMode: "user" });
         } else {
-          // Laptops / Desktops: default webcams accept "user" facingMode
           candidateConstraints.push({ facingMode: "user" });
           candidateConstraints.push({ facingMode: "environment" });
         }
-
-        // 3. Fallback to any enumerated deviceId
         if (availableCameras && availableCameras.length > 0) {
           availableCameras.forEach(c => {
             if (c.id && !candidateConstraints.includes(c.id)) {
@@ -6122,19 +6269,32 @@
             }
           });
         }
+        candidateConstraints.forEach(c => {
+          if (c !== preferredCameraId) {
+            attempts.push({ constraint: c, videoConstraints: null });
+          }
+        });
 
         let started = false;
         let lastErr = null;
 
-        for (let i = 0; i < candidateConstraints.length; i++) {
+        for (let i = 0; i < attempts.length; i++) {
           if (session !== cameraSessionId) break; // User navigated away
 
-          const constraint = candidateConstraints[i];
+          const { constraint, videoConstraints } = attempts[i];
+          const attemptConfig = videoConstraints ? { ...qrConfig, videoConstraints } : qrConfig;
           const freshReader = document.getElementById('reader');
           if (!freshReader) break;
           freshReader.innerHTML = '';
 
           let scanner = null;
+          // Apply iOS inline/muted attrs as soon as html5-qrcode inserts <video>, before play()
+          videoAttrObserver = new MutationObserver(() => {
+            const v = freshReader.querySelector('video');
+            if (v) applyIosVideoAttrs(v);
+          });
+          videoAttrObserver.observe(freshReader, { childList: true, subtree: true });
+
           try {
             scanner = new Html5Qrcode('reader', {
               formatsToSupport: supportedFormats,
@@ -6149,8 +6309,23 @@
             // Start scanner directly — no arbitrary timeout so user can comfortably grant camera permissions
             await scanner.start(
               constraint,
-              qrConfig,
-              (decoded) => handleBarcodeScanned(decoded),
+              attemptConfig,
+              (decoded) => {
+                if (SCAN_DEBUG && scanDebug && scanDebug.cameraStartedAt) {
+                  const code = String(decoded || '').trim();
+                  if (code && scanDebug.seenBarcodes[code] === undefined) {
+                    const now = performance.now();
+                    const ms = Math.round(now - (scanDebug.lastNewBarcodeAt || scanDebug.cameraStartedAt));
+                    scanDebug.seenBarcodes[code] = ms;
+                    scanDebug.lastNewBarcodeAt = now;
+                    if (scanDebug.firstDecodeMs == null) scanDebug.firstDecodeMs = ms;
+                    scanDebug.recentBarcodes.push(`${code}: ${ms}ms`);
+                    if (scanDebug.recentBarcodes.length > 5) scanDebug.recentBarcodes.shift();
+                    updateScanDebugPanel();
+                  }
+                }
+                handleBarcodeScanned(decoded);
+              },
               () => {}
             );
 
@@ -6163,11 +6338,20 @@
             state.scannerInstance = scanner;
             started = true;
 
-            // Continually suppress "Scanner paused" text overlays
+            if (SCAN_DEBUG && scanDebug) {
+              scanDebug.cameraStartedAt = performance.now();
+              scanDebug.lastNewBarcodeAt = 0;
+              scanDebug.firstDecodeMs = null;
+              scanDebug.seenBarcodes = {};
+              scanDebug.recentBarcodes = [];
+              scanDebug.decoder = getActiveDecoderLabel();
+            }
+
+            // Continually suppress "Scanner paused" text overlays without touching <video>, <canvas>, or their wrappers
             if (state.suppressPausedTimer) clearInterval(state.suppressPausedTimer);
             state.suppressPausedTimer = setInterval(() => {
               document.querySelectorAll('#reader *').forEach(el => {
-                if (el.tagName !== 'VIDEO' && el.tagName !== 'CANVAS' && (el.textContent || '').trim().toLowerCase().includes('paused')) {
+                if (el.tagName !== 'VIDEO' && el.tagName !== 'CANVAS' && !el.querySelector('video, canvas') && (el.textContent || '').trim().toLowerCase().includes('paused')) {
                   el.style.setProperty('display', 'none', 'important');
                   try { el.remove(); } catch (_) {}
                 }
@@ -6188,14 +6372,31 @@
               statusLabel.textContent = labelText;
             }
 
+            // Apply iOS video attributes immediately and record track diagnostics if enabled
+            const liveVideo = document.querySelector('#reader video');
+            if (liveVideo) {
+              applyIosVideoAttrs(liveVideo);
+              if (SCAN_DEBUG && scanDebug) {
+                const recordTrack = () => {
+                  const stream = liveVideo.srcObject;
+                  const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+                  if (track) {
+                    const st = typeof track.getSettings === 'function' ? track.getSettings() : {};
+                    scanDebug.cameraLabel = track.label || 'unknown';
+                    scanDebug.videoSize = `${st.width || liveVideo.videoWidth || '?'} x ${st.height || liveVideo.videoHeight || '?'}`;
+                    updateScanDebugPanel();
+                  }
+                };
+                recordTrack();
+                liveVideo.addEventListener('loadedmetadata', recordTrack, { once: true });
+              }
+            }
+
             // Optimize video track (continuous autofocus + auto exposure if supported)
             setTimeout(() => {
               const video = document.querySelector('#reader video');
               if (video) {
-                video.setAttribute('playsinline', 'true');
-                video.setAttribute('webkit-playsinline', 'true');
-                video.setAttribute('autoplay', 'true');
-                video.muted = true;
+                applyIosVideoAttrs(video);
                 video.play().catch(() => {});
                 const stream = video.srcObject;
                 if (stream) {
@@ -6227,15 +6428,21 @@
 
             break; // Successfully started!
           } catch (err) {
-            console.warn(`Scanner attempt ${i + 1}/${candidateConstraints.length} failed:`, err.name, err.message);
+            const errCombo = `${(err && err.name) || ''} ${(err && err.message) || err || ''}`;
+            console.warn(`Scanner attempt ${i + 1}/${attempts.length} failed:`, errCombo.trim());
             lastErr = err;
             if (scanner) {
               try { await scanner.stop(); } catch (_) {}
             }
-            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            if (/NotAllowedError|PermissionDeniedError|Permission denied|permission dismissed/i.test(errCombo)) {
               break;
             }
             await new Promise(r => setTimeout(r, 200));
+          } finally {
+            if (videoAttrObserver) {
+              try { videoAttrObserver.disconnect(); } catch (_) {}
+              videoAttrObserver = null;
+            }
           }
         }
 
@@ -6243,11 +6450,12 @@
           if (statusLabel) {
             let msg = '📷 Camera unavailable';
             if (lastErr) {
-              if (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError') {
-                msg = '🔒 Camera permission blocked — tap lock 🔒 in address bar and Allow Camera';
-              } else if (lastErr.name === 'NotReadableError' || lastErr.name === 'TrackStartError') {
+              const errCombo = `${(lastErr && lastErr.name) || ''} ${(lastErr && lastErr.message) || lastErr || ''}`;
+              if (/NotAllowedError|PermissionDeniedError|Permission denied|permission dismissed/i.test(errCombo)) {
+                msg = '🔒 Camera permission blocked — allow Camera for this site in iPhone Settings > Safari (or tap 🔒 in your browser address bar), then retry';
+              } else if (/NotReadableError|TrackStartError/i.test(errCombo)) {
                 msg = '📷 Camera in use by another app or closed shutter — close it and retry';
-              } else if (lastErr.name === 'NotFoundError' || lastErr.name === 'DevicesNotFoundError') {
+              } else if (/NotFoundError|DevicesNotFoundError/i.test(errCombo)) {
                 msg = '📷 No camera found on this device';
               }
             }
@@ -6301,15 +6509,17 @@
       const now = Date.now();
       const statusLabel = document.getElementById('scannerStatusLabel');
 
-      // Instantly remove any "Scanner paused" text or overlay injected on scan
-      document.querySelectorAll('#reader *, .camera-frame-box *').forEach(el => {
-        if (el.tagName !== 'VIDEO' && (el.textContent || '').toLowerCase().includes('paused')) {
+      // Instantly remove any "Scanner paused" text overlay without touching <video>, <canvas>, HUD, or wrappers
+      document.querySelectorAll('#reader *').forEach(el => {
+        if (el.tagName !== 'VIDEO' && el.tagName !== 'CANVAS' && !el.querySelector('video, canvas') && (el.textContent || '').trim().toLowerCase().includes('paused')) {
           el.style.setProperty('display', 'none', 'important');
           try { el.remove(); } catch (_) {}
         }
       });
 
       if (code === lastScanned && (now - lastScanTime) < 1200) {
+        // Slide the debounce window so holding one barcode never double-adds
+        lastScanTime = now;
         if (statusLabel) statusLabel.textContent = `Scanned: ${code} (hold item)`;
         return;
       }
@@ -7224,7 +7434,7 @@
       const initialScreen = HASH_TO_SCREEN[rawHash] || 'screen-user-home';
       const initialHash = ROUTE_MAP[initialScreen] || '#home';
       try {
-        history.replaceState({ screenId: initialScreen }, '', initialHash);
+        history.replaceState({ screenId: initialScreen }, '', window.location.search + initialHash);
       } catch (_) {}
       if (initialScreen === 'screen-success') {
         restoreCompletedOrderFromStorage();
