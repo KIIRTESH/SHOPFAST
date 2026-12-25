@@ -9,6 +9,7 @@ from sqlalchemy import select, delete
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_staff_order_receipt_and_counter_isolation():
     """
     Validates GET /api/v1/staff/orders/{order_number}:
@@ -198,6 +199,7 @@ async def test_admin_refund_alias_and_inventory_restoration():
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_created_staff_role_permissions():
     """
     Validates newly provisioned staff accounts (created with role='staff'):
@@ -271,6 +273,7 @@ async def test_created_staff_role_permissions():
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_full_cart_verification_flow():
     """
     Validates end-to-end verification workflow:

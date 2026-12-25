@@ -1,0 +1,78 @@
+{
+  "flow": {
+    "adminPreparedProducts": true,
+    "orderCreatedAndPaid": {
+      "orderNumber": "FS-CC2192",
+      "counter": "03",
+      "total": 137.25,
+      "expectedTotal": 137.25,
+      "matchesExactTotal": true,
+      "demoMode": true
+    },
+    "staffClearedOrder": true,
+    "customerSawCleared": true,
+    "customerOnlineState": {
+      "onLine": false,
+      "offlineBannerHasShow": true
+    },
+    "adminOverviewVerifiedCount": "1",
+    "adminOverviewDemoVolume": "₹137.25"
+  },
+  "negativeAndStress": {
+    "competingStock1Winner1Blocked": true,
+    "duplicatePayHandled": true,
+    "n2Detail": {
+      "pFirst": 200,
+      "pReplay": 200,
+      "pSecondKey": 409,
+      "sameRef": true
+    },
+    "unassignedPaidOrderRecovered": true,
+    "n3Detail": {
+      "pauseStatuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "unPayStatus": 200,
+      "unPayCounter": "UNASSIGNED",
+      "act01Status": 200,
+      "recStatus": 200,
+      "recBody": {
+        "expired_reservations": [],
+        "stale_reassigned": [],
+        "unassigned_recovered": []
+      },
+      "afterCounter": "01"
+    },
+    "staffBreakPersisted": true,
+    "rbacChecks": {
+      "anonRejected401": true,
+      "customerBlockedAdmin403": true,
+      "customerBlockedStaff403": true,
+      "wrongCounterBlocked403": true
+    }
+  },
+  "reconnectRecovery": {
+    "customerStateRecoveredOnReload": true,
+    "adminRecoveredOnReload": true
+  },
+  "logs": {
+    "pageErrors": []
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development",
+    "ws_active_clients": 0,
+    "ws_mode": "in_memory_single_worker"
+  },
+  "browserVersion": "161.0.8219.4",
+  "securityLogCheck": {
+    "rawTokenLeakedInServerLog": false
+  }
+}

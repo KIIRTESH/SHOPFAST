@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 from typing import Optional
 
 
@@ -14,7 +14,14 @@ class ProductBase(BaseModel):
 
 
 class ProductCreate(ProductBase):
-    pass
+    price: float = Field(..., gt=0.0, allow_inf_nan=False)
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def reject_bool_price(cls, v):
+        if isinstance(v, bool):
+            raise ValueError("Price must be a positive number.")
+        return v
 
 
 class ProductRead(ProductBase):

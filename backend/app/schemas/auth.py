@@ -1,11 +1,26 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from typing import Optional, Literal
+from app.schemas.customer import normalize_optional_email, normalize_optional_phone
 
 
 class RegisterRequest(BaseModel):
     username: str
     display_name: str
     pin: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    guest_token: Optional[str] = None
+
+    @field_validator("email")
+    @classmethod
+    def email_valid(cls, v: Optional[str]) -> Optional[str]:
+        return normalize_optional_email(v)
+
+    @field_validator("phone")
+    @classmethod
+    def phone_valid(cls, v: Optional[str]) -> Optional[str]:
+        return normalize_optional_phone(v)
 
     @field_validator("username")
     @classmethod
@@ -39,6 +54,7 @@ class LoginRequest(BaseModel):
     pin: Optional[str] = None
     password: Optional[str] = None
     portal: Optional[Literal["customer", "staff", "admin"]] = None
+    guest_token: Optional[str] = None
 
     @field_validator("username")
     @classmethod
@@ -62,17 +78,26 @@ class AuthResponse(BaseModel):
     user_id: int
     username: str
     display_name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    is_guest: bool = False
     role: str
     counter_number: Optional[str] = None
     expires_at: str  # ISO datetime string
+    guest_link_summary: Optional[dict] = None
 
 
 class UserProfile(BaseModel):
     user_id: int
     username: str
     display_name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    is_guest: bool = False
     role: str
     counter_number: Optional[str] = None
+    created_at: Optional[datetime] = None
+    last_seen_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 

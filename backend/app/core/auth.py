@@ -43,8 +43,26 @@ def generate_session_token() -> str:
     return secrets.token_hex(TOKEN_BYTES)
 
 
+def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    tok = authorization.removeprefix("Bearer ").strip()
+    return tok or None
+
+
+async def revoke_other_sessions(db: AsyncSession, user_id: int, keep_token: Optional[str] = None) -> None:
+    """Revokes all active sessions for a user except optionally the current bearer token."""
+    from sqlalchemy import delete
+    from app.models.session import UserSession
+    stmt = delete(UserSession).where(UserSession.user_id == user_id)
+    if keep_token:
+        stmt = stmt.where(UserSession.token != keep_token)
+    await db.execute(stmt)
+
+
 def session_expires_at() -> datetime:
-    return datetime.now(timezone.utc) + timedelta(hours=SESSION_EXPIRE_HOURS)
+    """UTC expiration without tzinfo so UserSession.expires_at matches PostgreSQL TIMESTAMP."""
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=SESSION_EXPIRE_HOURS)
 
 
 from app.db.session import get_db

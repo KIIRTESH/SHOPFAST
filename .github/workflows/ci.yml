@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "staging/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "staging/**"]
 
 permissions:
   contents: read
@@ -55,6 +55,10 @@ jobs:
               print(f"{rel}: checked")
           raise SystemExit(0 if ok else 1)
           EOF
+
+      - name: Check Python compilation
+        working-directory: backend
+        run: python -m compileall -q app tests
 
       - name: Run backend test suite
         working-directory: backend

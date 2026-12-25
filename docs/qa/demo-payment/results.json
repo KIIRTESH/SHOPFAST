@@ -1,0 +1,81 @@
+{
+  "logs": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4",
+  "modalCheck": {
+    "hasDemoPaymentLabel": true,
+    "hasSimulationDisclaimer": true,
+    "noFakeProviders": true,
+    "summaryTotal": "₹80.55",
+    "payBtnVisibleInViewport": true
+  },
+  "processingStateCheck": {
+    "disabledImmediately": true,
+    "textImmediately": "⏳ Processing Demo Payment..."
+  },
+  "customerPayment": {
+    "order_number": "FS-749BCD",
+    "assigned_counter_number": "03",
+    "total_amount": 80.55,
+    "payment_reference": "DEMO-CD9709B185",
+    "payment_mode": "DEMO",
+    "payment_status": "SIMULATED_SUCCESS",
+    "verification_status": "PENDING",
+    "passPaymentRefText": "DEMO-CD9709B185",
+    "passPaymentModeText": "DEMO",
+    "passPaymentStatusText": "SIMULATED_SUCCESS",
+    "passVerifStatusText": "PENDING",
+    "overflowPx": 0
+  },
+  "doubleClickCheck": {
+    "postOrders": 1,
+    "postPays": 1
+  },
+  "afterReload": {
+    "hasOrder": true,
+    "payment_reference": "DEMO-CD9709B185",
+    "payment_status": "SIMULATED_SUCCESS"
+  },
+  "staffBeforeVerify": {
+    "headerPaymentPill": "DEMO SIMULATED_SUCCESS · ₹80.55",
+    "overflowPx": 0
+  },
+  "staffAfterVerify": {
+    "payment_status": "SIMULATED_SUCCESS",
+    "payment_mode": "DEMO",
+    "payment_reference": "DEMO-CD9709B185",
+    "verification_status": "CLEARED"
+  },
+  "staffTxText": "#FS-749BCD\tDemo Pay Shopper\t2\t₹80.55\tSIMULATED_SUCCESS\nDEMO · DEMO-CD9709B185\n\tCLEARED\t11s\t12/24/2026, 2:32:19 PM\tReceipt",
+  "adminOverview": {
+    "headerPill": "Demo Volume: ₹80.55",
+    "kpiVolume": "₹80.55",
+    "kpiBreakdown": "Simulated only — Real payments: ₹0.00",
+    "kpiCounts": "Pending: 0 • Failed: 0 • Refunded: 0",
+    "overflowPx": 0
+  },
+  "adminTxCheck": {
+    "hasOrderNum": true,
+    "hasPayRef": true,
+    "hasDemo": true,
+    "hasSimulatedSuccess": true,
+    "hasCleared": true
+  },
+  "customerHistoryCheck": {
+    "hasOrderNum": true,
+    "hasPayRef": true,
+    "hasSimulatedSuccess": true,
+    "hasCleared": true
+  },
+  "rawTokenLeakInServerLog": false
+}

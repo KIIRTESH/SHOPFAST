@@ -1,5 +1,7 @@
+from decimal import Decimal
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import String, Float, Integer, Boolean
+from sqlalchemy import String, Integer, Boolean
+from app.core.money import MoneyNumeric
 from app.models.base import Base, TimestampMixin
 
 
@@ -10,7 +12,7 @@ class Product(Base, TimestampMixin):
     barcode: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=True)
-    price: Mapped[float] = mapped_column(Float, nullable=False)
+    price: Mapped[Decimal] = mapped_column(MoneyNumeric, nullable=False)
     category: Mapped[str] = mapped_column(String(100), default="General", nullable=False)
     icon: Mapped[str] = mapped_column(String(32), default="📦", nullable=False)
     stock_qty: Mapped[int] = mapped_column(Integer, default=100, nullable=False)

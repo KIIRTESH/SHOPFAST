@@ -2,14 +2,28 @@ import asyncio
 from app.db.init_db import init_db
 
 
+import pytest
 import pytest_asyncio
 import httpx
+from app.core.config import settings
 from app.main import app
+
+
+from app.core.rate_limit import clear_all_rate_limits
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_test_db():
     await init_db(reset_stock=True)
+    await clear_all_rate_limits()
+
+
+@pytest.fixture
+def allow_counter_override(monkeypatch):
+    """Explicit opt-in fixture for legacy isolation tests needing orders pinned to specific counters."""
+    assert settings.ENVIRONMENT.lower() != "production"
+    monkeypatch.setattr(settings, "ALLOW_COUNTER_OVERRIDE", True)
+    yield
 
 
 @pytest_asyncio.fixture

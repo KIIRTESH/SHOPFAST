@@ -18,10 +18,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Scanning & Animation Libraries -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/static/vendor/html5-qrcode.min.js"></script>
   <script>
     if (!window.Html5Qrcode) {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
+      document.write('<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
     }
   </script>
   <script>
@@ -37,7 +37,7 @@
       window.addEventListener('load', silenceScannerPaused);
     })();
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
   <style>
     :root {
@@ -1288,7 +1288,7 @@
       font-family: var(--font-mono);
       text-transform: uppercase;
     }
-    .status-badge.verified, .status-badge.cleared, .status-badge.completed, .status-badge.open {
+    .status-badge.verified, .status-badge.cleared, .status-badge.completed, .status-badge.open, .status-badge.paid, .status-badge.simulated_success {
       background: var(--green-bg);
       color: var(--green);
       border: 1px solid var(--green-border);
@@ -1298,7 +1298,7 @@
       color: var(--orange);
       border: 1px solid var(--orange-border);
     }
-    .status-badge.flagged, .status-badge.closed, .status-badge.cancelled, .status-badge.refunded {
+    .status-badge.flagged, .status-badge.closed, .status-badge.cancelled, .status-badge.refunded, .status-badge.simulated_refunded, .status-badge.failed {
       background: var(--red-bg);
       color: var(--red);
       border: 1px solid var(--red-border);
@@ -1365,23 +1365,36 @@
       padding: 28px;
     }
 
-    .toast-pill {
+    #toastContainer {
       position: fixed;
-      bottom: 28px;
-      right: 28px;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+      z-index: 99999;
+      pointer-events: none;
+      max-width: min(380px, calc(100vw - 32px));
+    }
+
+    .toast-pill {
+      position: static;
       background: #0F172A;
       color: #FFFFFF;
-      padding: 11px 20px;
-      border-radius: 999px;
+      padding: 11px 18px;
+      border-radius: 14px;
       font-size: 13px;
       font-weight: 600;
       display: flex;
       align-items: center;
       gap: 10px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-      z-index: 99999;
       border: 1px solid rgba(255, 255, 255, 0.18);
       transition: all 0.2s ease;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      pointer-events: auto;
     }
 
     .toast-pill.error {
@@ -1450,6 +1463,14 @@
           <span id="sidebarWsStatus">Online</span>
         </div>
       </div>
+      <div style="margin-top:8px;">
+        <select id="staffAvailabilitySelect" aria-label="Staff availability" onchange="changeStaffAvailability(this.value)" style="width:100%; font-size:11.5px; font-weight:700; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0F172A; color:#F8FAFC;">
+          <option value="AVAILABLE">Status: AVAILABLE</option>
+          <option value="BUSY">Status: BUSY</option>
+          <option value="BREAK">Status: BREAK</option>
+          <option value="OFFLINE">Status: OFFLINE</option>
+        </select>
+      </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:6px;">
         <button type="button" onclick="staffLogout()" class="btn-action-secondary" style="width:100%; font-size:11px; padding:6px 10px; color:#F87171; border-color:#7F1D1D; background:rgba(220,38,38,0.1); cursor:pointer;">
           Log Out ⏻
@@ -1486,7 +1507,7 @@
           Order #--
         </div>
         <div class="pill-chip payment-tag" id="headerPaymentPill">
-          Payment ₹0 PAID ✓
+          No Order Selected
         </div>
 
         <div class="header-clock" id="liveHeaderClock">
@@ -1636,7 +1657,7 @@
 
           <!-- Barcode Input Box -->
           <div class="scan-input-group">
-            <input type="text" id="manualBarcodeInput" class="scan-input" placeholder="Scan barcode or enter SKU..." autofocus onkeydown="handleBarcodeKey(event)" disabled>
+            <input type="text" id="manualBarcodeInput" class="scan-input" placeholder="Scan or enter barcode..." autofocus onkeydown="handleBarcodeKey(event)" disabled>
             <button class="btn-action-primary" id="btnManualScan" onclick="submitManualBarcode()" style="white-space:nowrap; flex-shrink:0;" disabled>
               Scan Item
             </button>
@@ -1695,7 +1716,10 @@
               🗑️ Remove Item & Continue
             </button>
             <button class="btn-discrepancy-send" onclick="resolveDiscrepancy('SEND_TO_ADMIN')">
-              🛒 Send to Store Supervisor
+              🛒 Escalate to Supervisor
+            </button>
+            <button class="btn-action-secondary" id="btnResolveAndResume" style="width:100%; margin-top:6px; font-size:12px; display:none;" onclick="resolveDiscrepancy('RESOLVE_AND_RESUME')">
+              ✓ Resolve Flag &amp; Resume
             </button>
           </div>
 
@@ -1726,7 +1750,7 @@
             <div class="cleared-pill-icon">💳</div>
             <div>
               <div class="cleared-pill-text-top">Payment</div>
-              <div class="cleared-pill-text-bot">CONFIRMED ₹PAID</div>
+              <div class="cleared-pill-text-bot" id="clearedPayStatusText">DEMO · SIMULATED_SUCCESS</div>
             </div>
           </div>
           <div class="cleared-pill-card">
@@ -1818,10 +1842,21 @@
           <div class="kpi-sub">Orders at register</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Counter Revenue Today</div>
+          <div class="kpi-label">Counter Demo Volume</div>
           <div class="kpi-val" id="dashCounterRevenue" style="color:var(--primary);">₹0.00</div>
-          <div class="kpi-sub">Processed at this counter</div>
+          <div class="kpi-sub">Simulated payments (DEMO)</div>
         </div>
+      </div>
+
+      <!-- My Counter Real Performance Strip -->
+      <div class="data-table-card" style="margin-bottom:24px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:18px; align-items:center; font-size:12.5px;" id="staffMetricsStrip">
+        <strong style="color:var(--text-main);">My Counter Metrics:</strong>
+        <span style="color:var(--text-muted);">Accepted: <b id="smAccepted">0</b></span>
+        <span style="color:var(--text-muted);">Completed: <b id="smCompleted">0</b></span>
+        <span style="color:var(--text-muted);">Avg Verify: <b id="smAvgVerify">—</b></span>
+        <span style="color:var(--text-muted);">Avg Wait: <b id="smAvgWait">—</b></span>
+        <span style="color:var(--text-muted);">Flagged: <b id="smFlagged" style="color:var(--red);">0</b></span>
+        <span style="color:var(--text-muted);">Discrepancies: <b id="smDiscrepancies">0</b></span>
       </div>
 
       <!-- Live Waiting Carts -->
@@ -1877,7 +1912,7 @@
               <option value="CLEARED">Cleared / Verified</option>
               <option value="PENDING">Pending</option>
               <option value="FLAGGED">Flagged</option>
-              <option value="REFUNDED">Refunded</option>
+              <option value="REFUNDED">Refunded (Simulated)</option>
             </select>
           </div>
           <button class="btn-action-secondary" onclick="loadStaffTransactions()">↻ Reload Ledger</button>
@@ -2110,11 +2145,21 @@
       setTimeout(() => playBeep(180, 0.32, 'sawtooth'), 230);
     }
 
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
     function showToast(msg, isError = false) {
-      let toast = document.createElement('div');
+      const container = document.getElementById('toastContainer') || document.body;
+      while (container.id === 'toastContainer' && container.children.length >= 4) {
+        container.firstElementChild.remove();
+      }
+      const toast = document.createElement('div');
       toast.className = 'toast-pill' + (isError ? ' error' : '');
-      toast.innerHTML = (isError ? '⚠️ ' : '⚡ ') + msg;
-      document.body.appendChild(toast);
+      toast.innerHTML = (isError ? '⚠️ ' : '⚡ ') + escHtml(msg);
+      container.appendChild(toast);
       setTimeout(() => { toast.remove(); }, 3500);
     }
 
@@ -2170,6 +2215,7 @@
       const btn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
       if (btn) btn.classList.add('active');
 
+      if (tabId !== 'tab-verify') stopStaffCamera();
       if (tabId === 'tab-dashboard') loadStaffDashboard();
       if (tabId === 'tab-verify') loadStaffActiveOrders();
       if (tabId === 'tab-transactions') loadStaffTransactions();
@@ -2217,9 +2263,12 @@
       document.getElementById('settingsStaffName').textContent = user.display_name || user.username;
       document.getElementById('settingsStaffUsername').textContent = user.username;
       document.getElementById('settingsStaffCounter').textContent = `Counter ${counter}`;
+      const avSel = document.getElementById('staffAvailabilitySelect');
+      if (avSel) avSel.value = user.availability_status || 'AVAILABLE';
 
       // Connect WebSocket safely without resetting auth
       try { connectWebSocket(); } catch (e) { console.warn('WS error:', e); }
+      startStaffHeartbeat();
 
       // Load data safely without resetting auth
       try { loadStaffDashboard(); } catch (e) { console.warn('Dashboard load error:', e); }
@@ -2228,7 +2277,30 @@
 
     // Live WebSocket connection (prevents duplicate reconnect storms on logout/re-login)
     let staffWsTimer = null;
+    let staffHeartbeatTimer = null;
     let lastQueueSig = '';
+    let lastStaffScanCode = '';
+    let lastStaffScanAt = 0;
+
+    function startStaffHeartbeat() {
+      if (staffHeartbeatTimer) clearInterval(staffHeartbeatTimer);
+      staffHeartbeatTimer = setInterval(async () => {
+        if (!authToken) return;
+        try {
+          await fetch(API_BASE + '/api/v1/staff/heartbeat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` }
+          });
+        } catch (_) {
+          // Tolerate transient heartbeat errors without marking staff OFFLINE
+        }
+      }, 60000);
+    }
+
+    function stopStaffHeartbeat() {
+      if (staffHeartbeatTimer) { clearInterval(staffHeartbeatTimer); staffHeartbeatTimer = null; }
+    }
+
     function stopStaffWebSocket() {
       if (staffWsTimer) { clearTimeout(staffWsTimer); staffWsTimer = null; }
       if (state.ws) {
@@ -2238,6 +2310,8 @@
     }
 
     function connectWebSocket() {
+      stopStaffCamera();
+      stopStaffHeartbeat();
       stopStaffWebSocket();
       if (!authToken || !state.assignedCounter) return;
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -2270,11 +2344,30 @@
 
     function handleWsMessage(msg) {
       if (!msg) return;
-      if (msg.event === 'NEW_ORDER' || msg.event === 'NEW_ORDER_ASSIGNED' || msg.event === 'QUEUE_UPDATED') {
+      if (msg.event === 'NEW_ORDER' || msg.event === 'NEW_ORDER_ASSIGNED' || msg.event === 'COUNTER_ASSIGNED' || msg.event === 'ORDER_ASSIGNED' || msg.event === 'ORDER_QUEUED' || msg.event === 'ORDER_ACCEPTED' || msg.event === 'QUEUE_UPDATED' || msg.event === 'PAYMENT_SUCCEEDED' || msg.event === 'ORDER_PAYMENT_UPDATED' || msg.event === 'PAYMENT_CREATED' || msg.event === 'ORDER_FLAGGED' || msg.event === 'DISCREPANCY_RESOLVED' || msg.event === 'ITEM_VERIFIED' || msg.event === 'VERIFICATION_PROGRESS_UPDATED') {
         loadStaffActiveOrders();
         loadStaffDashboard();
-        showToast(`⚡ New order ${msg.data?.order_number ? '#' + msg.data.order_number : ''} waiting at this counter`);
-      } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_VERIFIED') {
+        if (document.getElementById('tab-transactions')?.classList.contains('active')) {
+          loadStaffTransactions();
+        }
+        if (msg.event === 'NEW_ORDER' || msg.event === 'NEW_ORDER_ASSIGNED') {
+          showToast(`⚡ New order ${msg.data?.order_number ? '#' + msg.data.order_number : ''} waiting at this counter (${msg.data?.payment_mode || 'DEMO'})`);
+        } else if (msg.event === 'ORDER_FLAGGED') {
+          showToast(`⚠️ Order #${msg.data?.order_number || ''} flagged for review`, true);
+        } else if (msg.event === 'DISCREPANCY_RESOLVED') {
+          showToast(`✓ Discrepancy resolved on #${msg.data?.order_number || ''}`);
+        }
+      } else if (msg.event === 'ORDER_REASSIGNED' || msg.event === 'ORDER_UNASSIGNED') {
+        if (state.activeOrder && msg.data?.order_number === state.activeOrder.order_number && msg.data?.assigned_counter_number !== state.assignedCounter) {
+          finishAndResetVerification();
+          showToast(`Order #${msg.data.order_number} moved to ${msg.data.assigned_counter_number || 'UNASSIGNED'}.`, true);
+        }
+        loadStaffActiveOrders();
+        loadStaffDashboard();
+      } else if (msg.event === 'STAFF_AVAILABILITY_CHANGED' && msg.data?.username === state.user?.username) {
+        const avSel = document.getElementById('staffAvailabilitySelect');
+        if (avSel && msg.data.availability_status) avSel.value = msg.data.availability_status;
+      } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_CLEARED' || msg.event === 'ORDER_VERIFIED') {
         loadStaffActiveOrders();
         loadStaffDashboard();
         if (document.getElementById('tab-transactions')?.classList.contains('active')) {
@@ -2321,9 +2414,9 @@
       lastQueueSig = sig;
 
       chipList.innerHTML = orders.map(o => `
-        <button class="order-queue-chip ${activeNum === o.order_number ? 'active' : ''}" onclick="selectOrderForVerification('${o.order_number}')">
-          <span>⚡ #${o.order_number}</span>
-          <span style="font-size:11px; opacity:0.8;">(${o.items_expected_count} ${o.items_expected_count === 1 ? 'item' : 'items'} • ₹${o.total_amount.toFixed(2)})</span>
+        <button class="order-queue-chip ${activeNum === o.order_number ? 'active' : ''}" onclick="selectOrderForVerification('${escHtml(o.order_number)}')">
+          <span>⚡ #${escHtml(o.order_number)}</span>
+          <span style="font-size:11px; opacity:0.8;">(${o.items_expected_count} ${o.items_expected_count === 1 ? 'item' : 'items'} • ₹${Number(o.total_amount || 0).toFixed(2)})</span>
         </button>
       `).join('');
     }
@@ -2350,10 +2443,13 @@
       document.getElementById('activeVerificationView').style.display = 'grid';
 
       // Header pills
+      const isFlagged = order.verification_status === 'FLAGGED';
       document.getElementById('headerOrderPill').textContent = `#${order.order_number}`;
-      document.getElementById('headerPaymentPill').textContent = `Payment ₹${order.total_amount.toFixed(2)} PAID ✓`;
-      document.getElementById('headerStatusPill').textContent = '● VERIFICATION IN PROGRESS';
-      document.getElementById('headerStatusPill').className = 'pill-chip status-progress';
+      document.getElementById('headerPaymentPill').textContent = `${order.payment_mode || 'DEMO'} ${order.payment_status} · ₹${order.total_amount.toFixed(2)}`;
+      document.getElementById('headerStatusPill').textContent = isFlagged
+        ? '● FLAGGED FOR ASSISTANCE'
+        : (order.is_all_matched ? '● 100% MATCHED — READY' : '● VERIFICATION IN PROGRESS');
+      document.getElementById('headerStatusPill').className = `pill-chip ${order.is_all_matched && !isFlagged ? 'status-active' : 'status-progress'}`;
 
       // Metrics strip
       const expected = order.items_expected_count;
@@ -2367,15 +2463,28 @@
       // Status column
       document.getElementById('statItemsRatio').textContent = `${verified} / ${expected}`;
       document.getElementById('statMatchedCount').textContent = verified;
+      document.getElementById('statFlaggedCount').textContent = order.open_discrepancies_count || (isFlagged ? 1 : 0);
       document.getElementById('statRemainingCount').textContent = remaining;
-      document.getElementById('statVerifStatusText').textContent = order.is_all_matched ? '100% Verified' : 'In Progress';
+      document.getElementById('statPaymentStatus').textContent = `${order.payment_mode || 'DEMO'} · ${order.payment_status}`;
+      document.getElementById('statVerifStatusText').textContent = isFlagged ? 'Flagged' : (order.is_all_matched ? '100% Verified' : 'In Progress');
+
+      const discCard = document.getElementById('discrepancyCard');
+      const resumeBtn = document.getElementById('btnResolveAndResume');
+      if (isFlagged) {
+        if (discCard) discCard.classList.add('visible');
+        if (resumeBtn) resumeBtn.style.display = 'block';
+      } else if (resumeBtn) {
+        resumeBtn.style.display = 'none';
+      }
 
       // Progress bar
       const pct = expected > 0 ? Math.round((verified / expected) * 100) : 0;
       document.getElementById('progressBarCountText').textContent = `${verified} / ${expected} ITEMS VERIFIED`;
       document.getElementById('progressBarPercentText').textContent = `${pct}%`;
       document.getElementById('progressBarFill').style.width = `${pct}%`;
-      document.getElementById('progressBarRemainingLabel').textContent = remaining > 0 ? `${remaining} item${remaining > 1 ? 's' : ''} remaining in basket` : 'All items matched!';
+      document.getElementById('progressBarRemainingLabel').textContent = isFlagged
+        ? 'Resolve flagged discrepancy before clearing'
+        : (remaining > 0 ? `${remaining} item${remaining > 1 ? 's' : ''} remaining in basket` : 'All items matched! Click Grant Exit Clearance.');
 
       // Enable manual input
       const input = document.getElementById('manualBarcodeInput');
@@ -2383,25 +2492,22 @@
       document.getElementById('btnManualScan').disabled = false;
       input.focus();
 
-      // CTA button
+      // CTA button (strictly disabled if incomplete or FLAGGED)
       const cta = document.getElementById('btnGrantExitClearance');
-      cta.disabled = !order.is_all_matched;
-      if (order.is_all_matched) {
-        cta.classList.add('ready');
-      } else {
-        cta.classList.remove('ready');
-      }
+      const canClear = Boolean(order.is_all_matched) && !isFlagged;
+      cta.disabled = !canClear;
+      cta.classList.toggle('ready', canClear);
 
-      // Render cart items table
+      // Render cart items table (shows expected unit price + scanned count)
       const tbody = document.getElementById('cartItemsTableBody');
       tbody.innerHTML = order.items.map(item => `
         <tr class="cart-item-row ${item.is_matched ? 'matched' : ''}">
           <td>
             <div style="display:flex; align-items:center; gap:8px;">
-              <div class="item-thumbnail-box">${item.icon || '📦'}</div>
+              <div class="item-thumbnail-box">${escHtml(item.icon || '📦')}</div>
               <div>
-                <div style="font-weight:700;">${item.product_name}</div>
-                <div style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">${item.product_barcode}</div>
+                <div style="font-weight:700;">${escHtml(item.product_name)}</div>
+                <div style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(item.product_barcode)} · ₹${Number(item.unit_price || 0).toFixed(2)}</div>
               </div>
             </div>
           </td>
@@ -2416,8 +2522,8 @@
       // Render quick scan buttons
       const shortcuts = document.getElementById('quickScanItemsContainer');
       shortcuts.innerHTML = order.items.map(i => `
-        <button class="btn-action-secondary" style="font-size:11px; padding:4px 8px; font-family:var(--font-mono);" onclick="scanBarcode('${i.product_barcode}')">
-          ${i.icon || '📦'} ${i.product_barcode.slice(-4)} (${i.verified_quantity}/${i.expected_quantity})
+        <button class="btn-action-secondary" style="font-size:11px; padding:4px 8px; font-family:var(--font-mono);" onclick="scanBarcode('${escHtml(i.product_barcode)}')">
+          ${escHtml(i.icon || '📦')} ${escHtml(String(i.product_barcode || '').slice(-4))} (${i.verified_quantity}/${i.expected_quantity})
         </button>
       `).join('');
     }
@@ -2466,6 +2572,7 @@
           if (res.is_all_matched) playSuccessChime();
         } else {
           playErrorBuzzer();
+          state.lastDiscrepancyBarcode = barcode;
           document.getElementById('discrepancyCard').classList.add('visible');
           document.getElementById('discrepancyItemName').textContent = res.product_name || `Barcode: ${barcode}`;
           document.getElementById('statFlaggedCount').textContent = '1';
@@ -2476,10 +2583,49 @@
       }
     }
 
-    function resolveDiscrepancy(action) {
-      document.getElementById('discrepancyCard').classList.remove('visible');
-      document.getElementById('statFlaggedCount').textContent = '0';
-      showToast(action === 'REMOVE' ? 'Removed unexpected item from basket.' : 'Referred discrepancy to supervisor.');
+    async function resolveDiscrepancy(action) {
+      if (!state.activeOrder) return;
+      let backendAction = 'SEND_TO_REGULAR_CHECKOUT';
+      let notes = null;
+      if (action === 'REMOVE') {
+        backendAction = 'REMOVE_AND_CONTINUE';
+        notes = 'Unexpected item removed from physical basket';
+      } else if (action === 'RESOLVE_AND_RESUME') {
+        backendAction = 'RESOLVE_AND_RESUME';
+        notes = (prompt('Enter resolution reason (at least 3 chars):', 'Verified item discrepancy resolved') || '').trim();
+        if (notes.length < 3) {
+          showToast('Resolution reason is required (min 3 characters).', true);
+          return;
+        }
+      } else {
+        notes = 'Escalated to store supervisor for assistance';
+      }
+      try {
+        const updated = await apiRequest('/api/v1/staff/verify/discrepancy-action', {
+          method: 'POST',
+          body: JSON.stringify({
+            order_number: state.activeOrder.order_number,
+            scanned_barcode: state.lastDiscrepancyBarcode || 'UNKNOWN',
+            action: backendAction,
+            counter_number: state.assignedCounter,
+            notes
+          })
+        });
+        state.activeOrder = updated;
+        renderActiveVerification(updated);
+        if (backendAction === 'REMOVE_AND_CONTINUE' || backendAction === 'RESOLVE_AND_RESUME') {
+          document.getElementById('discrepancyCard').classList.remove('visible');
+          showToast(backendAction === 'RESOLVE_AND_RESUME' ? 'Flag resolved — verification resumed.' : 'Removed unexpected item from basket.');
+        } else {
+          document.getElementById('discrepancyCard').classList.add('visible');
+          showToast(`Order #${updated.order_number} flagged for supervisor assistance.`, true);
+        }
+        loadStaffDashboard();
+        if (document.getElementById('tab-transactions')?.classList.contains('active')) loadStaffTransactions();
+      } catch (err) {
+        playErrorBuzzer();
+        showToast(err.message, true);
+      }
     }
 
     // Finalize Clearance
@@ -2494,8 +2640,7 @@
           method: 'POST',
           body: JSON.stringify({
             order_number: state.activeOrder.order_number,
-            counter_number: state.assignedCounter,
-            duration_seconds: 14
+            counter_number: state.assignedCounter
           })
         });
 
@@ -2521,14 +2666,16 @@
 
       document.getElementById('clearedItemsRatioTitle').textContent = `${order.items_verified_count} / ${order.items_expected_count} ITEMS MATCHED`;
       document.getElementById('clearedTotalAmount').textContent = `₹${order.total_amount.toFixed(2)}`;
-      document.getElementById('clearedPerfTime').textContent = `${order.verification_duration_seconds || 14}s`;
+      document.getElementById('clearedPerfTime').textContent = order.verification_duration_seconds != null ? `${order.verification_duration_seconds}s` : '—';
+      const payTxt = document.getElementById('clearedPayStatusText');
+      if (payTxt) payTxt.textContent = `${order.payment_mode || 'DEMO'} · ${order.payment_status || 'SIMULATED_SUCCESS'}`;
 
       const rows = document.getElementById('clearedItemsRowsContainer');
       rows.innerHTML = (order.items || []).map(i => `
         <div class="cleared-summary-row">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span>${i.icon || '📦'}</span>
-            <span style="font-weight:700;">${i.product_name}</span>
+            <span>${escHtml(i.icon || '📦')}</span>
+            <span style="font-weight:700;">${escHtml(i.product_name)}</span>
           </div>
           <span style="font-family:var(--font-mono); font-weight:800; color:var(--green);">${i.verified_quantity} verified ✓</span>
         </div>
@@ -2551,9 +2698,10 @@
         </tr>
       `;
       document.getElementById('headerOrderPill').textContent = 'Order #--';
-      document.getElementById('headerPaymentPill').textContent = 'Payment ₹0 PAID ✓';
+      document.getElementById('headerPaymentPill').textContent = 'No Order Selected';
       document.getElementById('headerStatusPill').textContent = '● TERMINAL READY';
       document.getElementById('headerStatusPill').className = 'pill-chip status-active';
+      document.getElementById('discrepancyCard')?.classList.remove('visible');
       document.getElementById('manualBarcodeInput').disabled = true;
       document.getElementById('btnManualScan').disabled = true;
       document.getElementById('btnGrantExitClearance').disabled = true;
@@ -2567,37 +2715,82 @@
     }
 
     // Camera Scanner
+    async function stopStaffCamera() {
+      const box = document.getElementById('staffCameraScannerBox');
+      const btn = document.getElementById('staffCameraToggleBtn');
+      const inst = state.cameraInstance;
+      state.cameraInstance = null;
+      state.cameraActive = false;
+      state.cameraStarting = false;
+      if (inst) {
+        try { await inst.stop(); } catch (_) {}
+        try { inst.clear(); } catch (_) {}
+      }
+      if (box) box.style.display = 'none';
+      if (btn) btn.textContent = '📷 Camera Scanner';
+    }
+
     async function toggleStaffCamera() {
+      if (state.cameraStarting) return;
       const box = document.getElementById('staffCameraScannerBox');
       const btn = document.getElementById('staffCameraToggleBtn');
       if (state.cameraActive) {
-        if (state.cameraInstance) {
-          try { await state.cameraInstance.stop(); } catch (_) {}
-          state.cameraInstance = null;
-        }
-        state.cameraActive = false;
-        box.style.display = 'none';
-        btn.textContent = '📷 Camera Scanner';
+        await stopStaffCamera();
       } else {
+        if (!window.Html5Qrcode) {
+          showToast('Scanner library unavailable offline — use manual entry or USB scanner', true);
+          return;
+        }
         box.style.display = 'block';
         btn.textContent = '⏹ Stop Camera';
         state.cameraActive = true;
+        state.cameraStarting = true;
         try {
-          state.cameraInstance = new Html5Qrcode('staffReader');
-          await state.cameraInstance.start(
+          const localInst = new Html5Qrcode('staffReader');
+          state.cameraInstance = localInst;
+          await localInst.start(
             { facingMode: 'environment' },
             { fps: 10, qrbox: { width: 250, height: 180 } },
             (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastStaffScanCode && (now - lastStaffScanAt) < 1200) return;
+              lastStaffScanCode = decodedText;
+              lastStaffScanAt = now;
               scanBarcode(decodedText);
             },
             () => {}
           );
+          if (!state.cameraActive) {
+            try { await localInst.stop(); } catch (_) {}
+            try { localInst.clear(); } catch (_) {}
+            await stopStaffCamera();
+            return;
+          }
+          const v = document.querySelector('#staffReader video');
+          if (v) {
+            v.setAttribute('playsinline', '');
+            v.setAttribute('webkit-playsinline', '');
+            v.muted = true;
+          }
+          state.cameraStarting = false;
         } catch (err) {
           console.warn('Camera start error:', err);
-          showToast('Could not access camera', true);
+          state.cameraActive = false;
+          state.cameraStarting = false;
+          state.cameraInstance = null;
+          btn.textContent = '📷 Camera Scanner';
+          const isDenied = err && (err.name === 'NotAllowedError' || /denied|permission/i.test(String(err.message || err)));
+          const msg = isDenied
+            ? 'Camera permission denied. Allow Camera access in browser settings or use barcode gun / manual entry.'
+            : 'Camera unavailable or busy. Allow camera access or use barcode gun / manual entry.';
+          const readerEl = document.getElementById('staffReader');
+          if (readerEl) readerEl.innerHTML = `<div style="padding:14px; color:#FCA5A5; font-size:12px;">${escHtml(msg)}</div>`;
+          showToast('Could not access camera — use manual entry or USB scanner', true);
         }
       }
     }
+    document.addEventListener('visibilitychange', () => { if (document.hidden && state.cameraActive) stopStaffCamera(); });
+    window.addEventListener('pagehide', () => { if (state.cameraActive) stopStaffCamera(); });
 
     // Hardware Barcode Scanner Keydown Buffer
     let barcodeBuffer = '';
@@ -2626,6 +2819,48 @@
         document.getElementById('dashVerifiedCount').textContent = data.verified_today_count;
         document.getElementById('dashQueueCount').textContent = data.active_queue_length;
         document.getElementById('dashCounterRevenue').textContent = `₹${data.counter_revenue.toFixed(2)}`;
+        const avSel = document.getElementById('staffAvailabilitySelect');
+        if (avSel && data.availability_status) avSel.value = data.availability_status;
+
+        // Render real counter operational metrics (no fabricated averages)
+        try {
+          const m = await apiRequest('/api/v1/staff/metrics');
+          if (m) {
+            document.getElementById('smAccepted').textContent = m.orders_accepted;
+            document.getElementById('smCompleted').textContent = m.orders_completed;
+            document.getElementById('smAvgVerify').textContent = m.avg_verification_seconds != null ? `${m.avg_verification_seconds}s` : '—';
+            document.getElementById('smAvgWait').textContent = m.avg_queue_wait_seconds != null ? `${m.avg_queue_wait_seconds}s` : '—';
+            document.getElementById('smFlagged').textContent = m.flagged_orders;
+            document.getElementById('smDiscrepancies').textContent = m.discrepancy_count;
+          }
+        } catch (_) {}
+
+        // Render persistent DB queue cards ordered by fairness priority
+        const waitingBox = document.getElementById('dashWaitingOrdersContainer');
+        if (waitingBox) {
+          try {
+            const q = await apiRequest('/api/v1/staff/queue');
+            if (!q || q.length === 0) {
+              waitingBox.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:10px;">No customers currently in queue.</div>';
+            } else {
+              waitingBox.innerHTML = q.map(item => `
+                <div style="border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--surface-subtle);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                    <strong style="font-family:var(--font-mono); color:var(--primary);">#${item.queue_position} · #${escHtml(item.order_number)}</strong>
+                    <span class="status-badge ${escHtml(item.verification_status.toLowerCase())}">${escHtml(item.verification_status)}</span>
+                  </div>
+                  <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-bottom:2px;">${escHtml(item.customer_identifier || 'Customer')} · ${item.items_count} item(s) · ₹${Number(item.total_amount || 0).toFixed(2)}</div>
+                  <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px;">Pay: <b>${escHtml(item.payment_mode || 'DEMO')} · ${escHtml(item.payment_status)}</b> · Wait ${item.waiting_seconds}s</div>
+                  <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">${escHtml(item.assignment_reason || item.priority_reason)}</div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    ${!item.accepted_at ? `<button class="btn-action-secondary" style="font-size:11.5px; padding:4px 10px;" onclick="acceptStaffOrder('${escHtml(item.order_number)}')">Accept</button>` : `<span style="font-size:11px; color:var(--green); font-weight:700;">✓ Accepted</span>`}
+                    <button class="btn-action-primary" style="font-size:11.5px; padding:4px 10px;" onclick="switchStaffTab('tab-verify'); selectOrderForVerification('${escHtml(item.order_number)}')">${item.verification_status === 'IN_PROGRESS' || item.verification_status === 'FLAGGED' ? 'Resume' : 'Open'}</button>
+                  </div>
+                </div>
+              `).join('');
+            }
+          } catch (_) {}
+        }
 
         const tbody = document.getElementById('dashRecentTxTableBody');
         if (!data.recent_transactions || data.recent_transactions.length === 0) {
@@ -2633,17 +2868,41 @@
         } else {
           tbody.innerHTML = data.recent_transactions.map(t => `
             <tr>
-              <td><strong style="font-family:var(--font-mono);">#${t.order_number}</strong></td>
-              <td>${t.customer_identifier || 'Walk-in'}</td>
+              <td><strong style="font-family:var(--font-mono);">#${escHtml(t.order_number)}</strong></td>
+              <td>${escHtml(t.customer_identifier || 'Walk-in')}</td>
               <td>${t.items_count} ${t.items_count === 1 ? 'item' : 'items'}</td>
-              <td><strong style="font-family:var(--font-mono);">₹${t.total_amount.toFixed(2)}</strong></td>
-              <td><span class="status-badge ${t.verification_status.toLowerCase()}">${t.verification_status}</span></td>
+              <td><strong style="font-family:var(--font-mono);">₹${Number(t.total_amount || 0).toFixed(2)}</strong><div style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(t.payment_mode || 'DEMO')}${t.payment_reference ? ' · ' + escHtml(t.payment_reference) : ''}</div></td>
+              <td><span class="status-badge ${escHtml(String(t.verification_status || '').toLowerCase())}">${escHtml(t.verification_status)}</span></td>
               <td style="font-size:12px; color:var(--text-muted);">${new Date(t.created_at).toLocaleTimeString()}</td>
             </tr>
           `).join('');
         }
       } catch (err) {
         console.warn('Dashboard error:', err);
+      }
+    }
+
+    async function changeStaffAvailability(nextStatus) {
+      try {
+        await apiRequest('/api/v1/staff/availability', {
+          method: 'PATCH',
+          body: JSON.stringify({ availability_status: nextStatus })
+        });
+        showToast(`Availability set to ${nextStatus}`);
+        loadStaffDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function acceptStaffOrder(orderNum) {
+      try {
+        await apiRequest(`/api/v1/staff/orders/${encodeURIComponent(orderNum)}/accept`, { method: 'POST' });
+        showToast(`Accepted Order #${orderNum}`);
+        loadStaffDashboard();
+        loadStaffActiveOrders();
+      } catch (err) {
+        showToast(err.message, true);
       }
     }
 
@@ -2671,16 +2930,16 @@
 
         tbody.innerHTML = txs.map(t => `
           <tr>
-            <td><strong style="font-family:var(--font-mono); color:var(--primary);">#${t.order_number}</strong></td>
-            <td>${t.customer_identifier || 'Walk-in'}</td>
+            <td><strong style="font-family:var(--font-mono); color:var(--primary);">#${escHtml(t.order_number)}</strong></td>
+            <td>${escHtml(t.customer_identifier || 'Walk-in')}</td>
             <td>${t.items_count}</td>
-            <td><strong style="font-family:var(--font-mono);">₹${t.total_amount.toFixed(2)}</strong></td>
-            <td><span class="status-badge ${t.payment_status.toLowerCase()}">${t.payment_status}</span></td>
-            <td><span class="status-badge ${t.verification_status.toLowerCase()}">${t.verification_status}</span></td>
+            <td><strong style="font-family:var(--font-mono);">₹${Number(t.total_amount || 0).toFixed(2)}</strong></td>
+            <td><span class="status-badge ${escHtml(String(t.payment_status || '').toLowerCase())}">${escHtml(t.payment_status)}</span><div style="font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">${escHtml(t.payment_mode || 'DEMO')}${t.payment_reference ? ' · ' + escHtml(t.payment_reference) : ''}</div></td>
+            <td><span class="status-badge ${escHtml(String(t.verification_status || '').toLowerCase())}">${escHtml(t.verification_status)}</span></td>
             <td style="font-family:var(--font-mono); font-size:12px;">${t.verification_duration_seconds ? t.verification_duration_seconds + 's' : '--'}</td>
             <td style="font-size:12px; color:var(--text-muted);">${new Date(t.created_at).toLocaleString()}</td>
             <td style="text-align:right;">
-              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="viewReceipt('${t.order_number}')">Receipt</button>
+              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="viewReceipt('${escHtml(t.order_number)}')">Receipt</button>
             </td>
           </tr>
         `).join('');
@@ -2691,18 +2950,19 @@
 
     async function viewReceipt(orderNum) {
       try {
-        const order = await apiRequest(`/api/v1/staff/orders/${orderNum}`);
+        const order = await apiRequest(`/api/v1/staff/orders/${encodeURIComponent(orderNum)}`);
         document.getElementById('modalOrderNumber').textContent = `Order #${order.order_number} Receipt`;
         document.getElementById('modalOrderBody').innerHTML = `
           <div style="font-size:13px; line-height:1.6;">
-            <div>Customer: <strong>${order.customer_identifier}</strong></div>
-            <div>Counter: <strong>Counter ${order.assigned_counter_number}</strong></div>
-            <div>Payment: <strong>₹${order.total_amount.toFixed(2)} (PAID)</strong></div>
+            <div>Customer: <strong>${escHtml(order.customer_identifier)}</strong></div>
+            <div>Counter: <strong>Counter ${escHtml(order.assigned_counter_number)}</strong></div>
+            <div>Payment: <strong>₹${Number(order.total_amount || 0).toFixed(2)} (${escHtml(order.payment_mode || 'DEMO')} · ${escHtml(order.payment_status)})</strong></div>
+            <div>Payment Ref: <strong style="font-family:var(--font-mono);">${escHtml(order.payment_reference || '--')}</strong></div>
             <div style="margin-top:14px; font-weight:800; border-bottom:1px solid var(--border); padding-bottom:6px;">Items:</div>
             ${order.items.map(i => `
               <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F1F5F9;">
-                <span>${i.product_name} (${i.verified_quantity}x)</span>
-                <span style="font-family:var(--font-mono);">₹${(i.unit_price * i.verified_quantity).toFixed(2)}</span>
+                <span>${escHtml(i.product_name)} (${i.verified_quantity}x)</span>
+                <span style="font-family:var(--font-mono);">₹${(Number(i.unit_price || 0) * i.verified_quantity).toFixed(2)}</span>
               </div>
             `).join('')}
           </div>
@@ -2825,13 +3085,16 @@
       lastQueueSig = '';
       localStorage.removeItem('SHOPFAST_STAFF_TOKEN');
       localStorage.removeItem('SHOPFAST_STAFF_COUNTER');
+      stopStaffCamera();
+      stopStaffHeartbeat();
       stopStaffWebSocket();
       const chipList = document.getElementById('incomingOrdersChipList');
       if (chipList) chipList.innerHTML = '';
       const dashTbody = document.getElementById('dashRecentTxTableBody');
       if (dashTbody) dashTbody.innerHTML = '';
-      const verifyBtn = document.querySelector('.sidebar-nav .nav-item[data-tab="tab-verify"]');
-      if (verifyBtn && typeof switchTab === 'function') switchTab('tab-verify');
+      state.activeOrder = null;
+      state.user = null;
+      if (typeof switchStaffTab === 'function') switchStaffTab('tab-verify');
       document.getElementById('sidebarWsStatus').textContent = 'Offline';
       if (currentToken) {
         try {

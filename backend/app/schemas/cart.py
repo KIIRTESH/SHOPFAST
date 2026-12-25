@@ -1,14 +1,16 @@
 from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, computed_field
+from app.core.money import calc_basket_totals, calc_line_total
 
 
 class CartItemCreate(BaseModel):
     barcode: str
-    quantity: int = 1
+    quantity: StrictInt = Field(default=1, gt=0)
 
 
 class CartItemUpdate(BaseModel):
-    quantity: int
+    # Zero is kept as an intentional item-removal shorthand used by the customer UI.
+    quantity: StrictInt = Field(..., ge=0)
 
 
 class CartItemRead(BaseModel):
@@ -25,7 +27,7 @@ class CartItemRead(BaseModel):
     @computed_field
     @property
     def total_price(self) -> float:
-        return round(self.unit_price * self.quantity, 2)
+        return calc_line_total(self.unit_price, self.quantity)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -44,21 +46,25 @@ class CartRead(BaseModel):
     @computed_field
     @property
     def subtotal(self) -> float:
-        return round(sum(item.unit_price * item.quantity for item in self.items), 2)
+        sub, _, _, _ = calc_basket_totals((i.unit_price, i.quantity) for i in self.items)
+        return sub
 
     @computed_field
     @property
     def tax_amount(self) -> float:
-        return round(self.subtotal * 0.05, 2)
+        _, tax, _, _ = calc_basket_totals((i.unit_price, i.quantity) for i in self.items)
+        return tax
 
     @computed_field
     @property
     def discount_amount(self) -> float:
-        return 15.0 if self.item_count > 0 and self.subtotal > 50 else 0.0
+        _, _, disc, _ = calc_basket_totals((i.unit_price, i.quantity) for i in self.items)
+        return disc
 
     @computed_field
     @property
     def total_amount(self) -> float:
-        return max(0.0, round(self.subtotal + self.tax_amount - self.discount_amount, 2))
+        _, _, _, total = calc_basket_totals((i.unit_price, i.quantity) for i in self.items)
+        return total
 
     model_config = ConfigDict(from_attributes=True)

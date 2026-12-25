@@ -1,0 +1,20 @@
+# Security Audit (Stages 1–10)
+
+Audit scope: Authentication, session revocation, RBAC isolation, WebSocket authorization, input/ORM safety, CSV safety, XSS output encoding, CORS, and secret hygiene.
+
+---
+
+## 1. Security Verification Matrix
+
+| Security Control | Implementation Mechanism | Fixed / Verified Items | Status |
+|---|---|---|---|
+| **Credential & PIN Hashing** | PBKDF2-HMAC-SHA256 (`200,000` iterations, random 16-byte salt, constant-time `hmac.compare_digest`) in [core/auth.py](file:///home/kiirtesh/SHOPFAST/shopfast/backend/app/core/auth.py). | Customer PIN format constrained (`4–8` digits); startup warns on default `INITIAL_ADMIN_PIN`; default creds disabled in `ENVIRONMENT=production` unless overridden. | **`PASS`** |
+| **Opaque Token Lifecycle & Revocation** | 256-bit `secrets.token_hex(32)` stored server-side in `user_sessions` (7-day TTL, purged on `/auth/logout` and expiry). | **`BUG-IND-006` Fixed:** Self-PIN change (`/auth/change-pin`, `/staff/change-pin`, `/admin/change-pin`) revokes all other active sessions via `revoke_other_sessions()`. Admin PIN reset & deactivation purge all user tokens. | **`PASS`** |
+| **Customer & Guest Tenant Isolation** | `/auth/guest` creates unique `guest_<hex>` `User` + `ShoppingSession` + `Cart`. Ownership checked across `/carts`, `/orders`, `/customer/*`, `/ws/cart/*`, `/ws/order/*`. | Cross-user cart/order/QR access blocked (`403`); cross-user idempotency key collision blocked (`409`). | **`PASS`** |
+| **Privilege & Counter Isolation** | `require_store_admin()` gates store-wide analytics, catalog edits, CSV import/export, staff CRUD, customer directory, and orchestration. `validate_counter_access()` restricts counter staff to their assigned counter. | **`BUG-IND-006` Fixed:** `StaffCreateRequest.role` restricted to `Literal["staff", "admin"]` (`422` on `"customer"`). Counter cross-access blocked (`403`). | **`PASS`** |
+| **WebSocket Authorization & Privacy** | Token validated at WS handshake against active `user_sessions`. Separate rooms: `/ws/admin` (`store_admin`), `/ws/counter/{n}` (counter staff/`store_admin`), `/ws/order/{n}` (owner/staff/admin), `/ws/cart/{id}` (owner/admin), `/ws/store-overview` (authenticated only). | **`BUG-IND-001` Fixed:** `WEB_CONCURRENCY != 1` hard-rejected (`RuntimeError`) while sockets are in-memory. `_TokenRedactionFilter` masks `?token=` in server access/error logs. **Note:** Mid-socket forced kick on account deactivation awaits REST/reconnect cycle (`P2`). | **`PASS`** |
+| **Stored & Reflected XSS** | All user/product/order/staff fields encoded with `escapeHtml()` / `escHtml()`. | **`BUG-IND-003` Fixed:** Neutralized unescaped HTML sinks across `admin.html`, `staff.html`, `index.html`. Chrome verified `<img onerror>` and `<svg onload>` strings do NOT execute (`adminXssBlocked: true`, `staffXssBlocked: true`, `xssExecuted: false`). | **`PASS`** |
+| **CORS & Security Response Headers** | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy: camera=*`, sanitized `500` errors in production. | **`BUG-IND-004` Fixed:** Removed multi-tenant `*.onrender.com` regex with `allow_credentials=True`; enforced explicit `CORS_ORIGINS`. | **`PASS`** |
+| **SQL Injection & CSV Formula Injection** | Parameterized SQLAlchemy queries throughout (`text()` used strictly on static DDL/PRAGMAs/advisory lock constant). | **`BUG-IND-006` Fixed:** 12-char barcode fallback checks `.isdigit()` (`404` on `____________`); CSV `_csv_safe()` strips leading whitespace before checking `=`, `+`, `-`, `@`, `\t`, `\r`, `\n`. | **`PASS`** |
+| **Secret Protection & Logs** | `.env` gitignored; `.env.example` placeholder-only; DB URL credentials scrubbed in `_sanitize_error_message`; no plaintext PINs or tokens in logs. | Verified across Git status and server test logs. | **`PASS`** |
+| **Rate Limiting (`BUG-IND-008`)** | Login endpoints enforce `15` failures / `120s` per `(ip, username)` (`429 Retry-After`). | **Remaining P2:** `/auth/guest` and `/auth/register` have no rate limiter; edge WAF / proxy rate limiting recommended before public internet exposure. | **`PARTIAL (P2)`** |

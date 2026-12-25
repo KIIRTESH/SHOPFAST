@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "db": "/tmp/shopfast_s7_qa.db",
+    "port": 8029,
+    "fakeCameraPresent": true,
+    "localQrRoutedForOfflineSandbox": true,
+    "rawTokenLeakedInServerLog": false
+  },
+  "customer": {
+    "touchTargets": {
+      "navHeights": [
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "manualInputHeight": 44
+    },
+    "refreshCartRecovered": true,
+    "multiTabSynced": true,
+    "order": {
+      "orderNumber": "FS-EC0AD4",
+      "counter": "03",
+      "paymentMode": "DEMO",
+      "paymentStatus": "SIMULATED_SUCCESS",
+      "total": 111
+    },
+    "tokenExposedInDom": false,
+    "orderInHistory": true,
+    "tokenRevokedOnLogout": true
+  },
+  "scanner": {
+    "fakeCameraStart": {
+      "videoCount": 1,
+      "playsinline": true,
+      "muted": true,
+      "readyState": 4,
+      "autoDecodedBarcodes": [
+        "8901058003765"
+      ]
+    },
+    "statusNote": "SIMULATED (Chromium fake Y4M video + offline-routed local html5-qrcode@2.3.8)",
+    "videoCountAfterLeave": 0,
+    "videoCountAfterReopen": 1,
+    "unknownBarcodeFeedback": "Barcode \"0000000000000\" was not found in this store catalog. Try again or search by product name.",
+    "invalidBarcodeFeedback": "Barcode \"!!INVALID!!\" was not found in this store catalog. Try again or search by product name.",
+    "upcFallback12DigitAdded": true,
+    "deniedShowsPermissionGuidance": true,
+    "deniedSampleText": "Scan Barcode 📱 Barcodes 🔒 Camera permission blocked — allow Camera for this site in iPhone Settings > Safari (or tap 🔒 in your browser address bar), then retry Retry 🔄 ⚡ + Add "
+  },
+  "staff": {
+    "wrongCounterBlocked": true,
+    "queueLoaded": true,
+    "cameraStarted": {
+      "present": true,
+      "playsinline": true,
+      "muted": true
+    },
+    "cameraStoppedOnTabLeave": true,
+    "completedAndDuplicateBlocked": true,
+    "tokenRevokedOnLogout": true
+  },
+  "multiTerminal": {
+    "concurrentAcceptSafe": true,
+    "scarceStockWinners": 2,
+    "scarceStockRejected": 3,
+    "counterAuthorityEnforced": true,
+    "prefOrderAssignedCounter": "03"
+  },
+  "aud007": {
+    "bug013SingularLabel": "Item",
+    "bug013PluralLabel": "Items",
+    "bug011ToastStack": {
+      "count": 4,
+      "overlaps": 0,
+      "escapedXss": true
+    },
+    "catalogBadgeAndSearch": {
+      "oosFound": true,
+      "oosHeightPx": 21,
+      "searchWidthPx": 210,
+      "searchPlaceholder": "Search name or barcode...",
+      "deactivateVisibleInsideCard": true
+    }
+  },
+  "responsive": {
+    "customer_home_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    },
+    "customer_home_375x812": {
+      "scrollW": 375,
+      "clientW": 375,
+      "overflowPx": 0
+    },
+    "customer_home_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "customer_home_430x932": {
+      "scrollW": 430,
+      "clientW": 430,
+      "overflowPx": 0
+    },
+    "customer_home_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "staff_mobile_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:8029/api/v1/products/barcode/0000000000000",
+        "status": 404
+      },
+      {
+        "url": "http://127.0.0.1:8029/api/v1/products/barcode/!!INVALID!!",
+        "status": 404
+      },
+      {
+        "url": "http://127.0.0.1:8029/api/v1/staff/metrics",
+        "status": 401
+      },
+      {
+        "url": "http://127.0.0.1:8029/api/v1/staff/metrics",
+        "status": 401
+      },
+      {
+        "url": "http://127.0.0.1:8029/api/v1/staff/queue",
+        "status": 401
+      },
+      {
+        "url": "http://127.0.0.1:8029/api/v1/staff/queue",
+        "status": 401
+      }
+    ]
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4"
+}

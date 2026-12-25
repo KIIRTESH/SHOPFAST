@@ -1,0 +1,92 @@
+{
+  "offlineLocalBundle": {
+    "customerHtml5QrcodeLoadedNoIntercept": true,
+    "staffHtml5QrcodeLoadedNoIntercept": true
+  },
+  "upceEmpirical": {
+    "upceText": "01234565",
+    "jsFallbackResult": {
+      "decoded": true,
+      "text": "01234565"
+    }
+  },
+  "multiWorker": {
+    "error": "Error: Backend failed to start at http://127.0.0.1:8031"
+  },
+  "customer": {
+    "registerWithGuestLink": true,
+    "cameraStartedLocalOffline": true,
+    "refreshCartRecovered": true,
+    "demoOrderPaid": true,
+    "tokenRevokedOnLogout": true
+  },
+  "staff": {
+    "orderOpened": "FS-E6F77E",
+    "clearedOrder": true,
+    "tokenRevokedOnLogout": true
+  },
+  "admin": {
+    "analyticsCleared": "1",
+    "analyticsDemoVol": "₹96.30",
+    "customerBlocked403": true
+  },
+  "responsive": {
+    "customer_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "customer_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "customer_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "staff_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "staff_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "admin_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "admin_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "admin_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "pageErrors": [],
+    "unexpected4xx5xx": []
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development",
+    "ws_active_clients": 0,
+    "ws_mode": "in_memory_single_worker"
+  },
+  "browserVersion": "161.0.8219.4",
+  "meta": {
+    "rawTokenLeakedInServerLog": false
+  }
+}

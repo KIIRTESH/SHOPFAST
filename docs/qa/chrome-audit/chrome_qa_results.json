@@ -1,0 +1,279 @@
+{
+  "browserVersion": "161.0.8219.4",
+  "baseUrl": "http://127.0.0.1:8020",
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "landing": {
+    "title": "ShopFast — Self-Checkout for Modern Supermarkets",
+    "linksToShop": 7,
+    "overflow": 0,
+    "mobileOverflowPx": 0
+  },
+  "customer": {
+    "emptyLoginErr": "Please enter your username and PIN.",
+    "registeredUsername": "qa_demo_898856",
+    "noStaffOrAdminLeak": true,
+    "afterScanA": {
+      "videoCount": 1,
+      "cart": [
+        {
+          "barcode": "8901058003765",
+          "qty": 1,
+          "price": 56,
+          "name": "Maggi 2-Minute Noodles"
+        }
+      ]
+    },
+    "unknownFeedback": "",
+    "videosAfterLeavingScanner": 0,
+    "cartBefore": [
+      [
+        "8901058003765",
+        1,
+        56
+      ],
+      [
+        "8902519009807",
+        3,
+        35
+      ],
+      [
+        "8901719128608",
+        1,
+        25
+      ]
+    ],
+    "cartAfterReload": {
+      "items": [
+        [
+          "8901058003765",
+          2,
+          56
+        ],
+        [
+          "8902519009807",
+          3,
+          35
+        ]
+      ],
+      "serverTotals": {
+        "count": 5,
+        "subtotal": 217,
+        "discount": 15,
+        "taxes": 10.85,
+        "grandTotal": 212.85
+      }
+    }
+  },
+  "e2e": {
+    "createdOrder": {
+      "order_number": "FS-504ACC",
+      "assigned_counter_number": "03",
+      "total_amount": 212.85,
+      "subtotal": 217,
+      "tax_amount": 10.85,
+      "discount_amount": 15,
+      "verification_status": "PENDING",
+      "items": [
+        {
+          "product_barcode": "8901058003765",
+          "product_name": "Maggi 2-Minute Noodles",
+          "unit_price": 56,
+          "quantity": 2,
+          "id": 1,
+          "total_price": 112
+        },
+        {
+          "product_barcode": "8902519009807",
+          "product_name": "Classmate Notebook",
+          "unit_price": 35,
+          "quantity": 3,
+          "id": 2,
+          "total_price": 105
+        }
+      ]
+    },
+    "staffWrongErr": "Invalid username or password.",
+    "staffUser": "staff03",
+    "staffSeesOrder": true,
+    "staffLookupOk": true,
+    "verifyStepsSummary": [
+      {
+        "step": "lookup",
+        "status": "IN_PROGRESS"
+      },
+      {
+        "step": "unexpected_item",
+        "status": "UNEXPECTED_ITEM"
+      },
+      {
+        "step": "scan_8901058003765_1",
+        "status": "MATCHED"
+      },
+      {
+        "step": "scan_8901058003765_2",
+        "status": "MATCHED"
+      },
+      {
+        "step": "scan_8902519009807_1",
+        "status": "MATCHED"
+      },
+      {
+        "step": "scan_8902519009807_2",
+        "status": "MATCHED"
+      },
+      {
+        "step": "scan_8902519009807_3",
+        "status": "ALL_CLEARED"
+      },
+      {
+        "step": "complete",
+        "status": "CLEARED"
+      }
+    ],
+    "custHistoryText": {
+      "hasOrder": true,
+      "hasCleared": true
+    },
+    "adminSeesCleared": {
+      "hasOrder": true,
+      "hasCleared": true
+    }
+  },
+  "staff": {},
+  "admin": {},
+  "responsive": {
+    "1440x900": {
+      "customer_home": {
+        "scrollW": 1440,
+        "clientW": 1440,
+        "overflowPx": 0
+      },
+      "customer_cart": {
+        "scrollW": 1440,
+        "clientW": 1440,
+        "overflowPx": 0
+      },
+      "staff_dashboard": {
+        "scrollW": 1440,
+        "clientW": 1440,
+        "overflowPx": 0
+      },
+      "admin_overview": {
+        "scrollW": 1440,
+        "clientW": 1440,
+        "overflowPx": 0
+      }
+    },
+    "1366x768": {
+      "customer_home": {
+        "scrollW": 1366,
+        "clientW": 1366,
+        "overflowPx": 0
+      },
+      "customer_cart": {
+        "scrollW": 1366,
+        "clientW": 1366,
+        "overflowPx": 0
+      },
+      "staff_dashboard": {
+        "scrollW": 1366,
+        "clientW": 1366,
+        "overflowPx": 0
+      },
+      "admin_overview": {
+        "scrollW": 1366,
+        "clientW": 1366,
+        "overflowPx": 0
+      }
+    },
+    "768x1024": {
+      "customer_home": {
+        "scrollW": 768,
+        "clientW": 768,
+        "overflowPx": 0
+      },
+      "customer_cart": {
+        "scrollW": 768,
+        "clientW": 768,
+        "overflowPx": 0
+      },
+      "staff_dashboard": {
+        "scrollW": 768,
+        "clientW": 768,
+        "overflowPx": 0
+      },
+      "admin_overview": {
+        "scrollW": 768,
+        "clientW": 768,
+        "overflowPx": 0
+      }
+    },
+    "390x844": {
+      "customer_home": {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflowPx": 0
+      },
+      "customer_cart": {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflowPx": 0
+      },
+      "staff_dashboard": {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflowPx": 0
+      },
+      "admin_overview": {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflowPx": 0
+      }
+    },
+    "360x800": {
+      "customer_home": {
+        "scrollW": 360,
+        "clientW": 360,
+        "overflowPx": 0
+      },
+      "customer_cart": {
+        "scrollW": 360,
+        "clientW": 360,
+        "overflowPx": 0
+      },
+      "staff_dashboard": {
+        "scrollW": 360,
+        "clientW": 360,
+        "overflowPx": 0
+      },
+      "admin_overview": {
+        "scrollW": 360,
+        "clientW": 360,
+        "overflowPx": 0
+      }
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:8020/api/v1/products/barcode/0000000000000",
+        "status": 404
+      },
+      {
+        "url": "http://127.0.0.1:8020/api/v1/auth/login",
+        "status": 401
+      }
+    ]
+  }
+}

@@ -5,8 +5,10 @@ from sqlalchemy import select, func
 from app.db.session import get_db
 from app.models.counter import Counter
 from app.models.order import Order
+from app.models.payment import SETTLED_PAYMENT_STATUSES
 from app.models.user import User
 from app.core.auth import get_current_user, require_staff, is_store_admin, validate_counter_access
+from app.core.money import round_money
 from app.schemas.counter import CounterRead, CounterMetrics
 from app.services.queue_service import queue_service
 
@@ -40,11 +42,11 @@ async def list_counters(
         if show_all_revenue or (staff_own_counter and c.counter_number == staff_own_counter):
             rev_stmt = select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
                 Order.assigned_counter_number == c.counter_number,
-                Order.payment_status == "PAID",
+                Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED"
             )
             rev_res = await db.execute(rev_stmt)
-            c_read.counter_revenue = round(float(rev_res.scalar() or 0.0), 2)
+            c_read.counter_revenue = round_money(rev_res.scalar() or 0)
         else:
             c_read.counter_revenue = 0.0
         response.append(c_read)

@@ -1,0 +1,77 @@
+INFO:     Started server process [65417]
+INFO:     Waiting for application startup.
+2026-12-24 19:31:35,892 - fastshop.main - INFO - Starting FASTSHOP API v2.0.0...
+2026-12-24 19:31:35,984 - fastshop.init_db - INFO - Seeded admin user: admin3 → Counter 03 (role: admin)
+2026-12-24 19:31:36,024 - fastshop.init_db - INFO - Seeded admin user: admin → Counter None (role: store_admin)
+2026-12-24 19:31:36,062 - fastshop.init_db - INFO - Seeded admin user: staff01 → Counter 01 (role: admin)
+2026-12-24 19:31:36,101 - fastshop.init_db - INFO - Seeded admin user: staff02 → Counter 02 (role: admin)
+2026-12-24 19:31:36,137 - fastshop.init_db - INFO - Seeded admin user: staff03 → Counter 03 (role: admin)
+2026-12-24 19:31:36,173 - fastshop.init_db - INFO - Seeded admin user: staff04 → Counter 04 (role: admin)
+2026-12-24 19:31:36,211 - fastshop.init_db - INFO - Seeded admin user: staff07 → Counter 07 (role: admin)
+2026-12-24 19:31:36,248 - fastshop.init_db - INFO - Seeded customer user: customer
+2026-12-24 19:31:36,286 - fastshop.init_db - INFO - Seeded customer user: customer01
+2026-12-24 19:31:36,287 - fastshop.init_db - INFO - Database seeding complete.
+2026-12-24 19:31:36,288 - fastshop.main - INFO - Database initialized and seeded.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8020 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60288 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60290 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60290 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "GET /shop HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "GET /api/v1/products?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "POST /api/v1/auth/register HTTP/1.1" 201 Created
+INFO:     127.0.0.1:51090 - "WebSocket /api/v1/ws/store-overview?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:31:38,993 - fastshop.ws - INFO - WebSocket client joined channel: global. Total clients: 1
+INFO:     127.0.0.1:60296 - "GET /api/v1/products?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/carts/cart_13c918b604f64d04 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/8901058003765 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "POST /api/v1/carts/cart_13c918b604f64d04/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/8902519009807 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "POST /api/v1/carts/cart_13c918b604f64d04/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/0000000000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/8902519009807 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "POST /api/v1/carts/cart_13c918b604f64d04/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/8901719128608 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products/barcode/8902519009807 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "POST /api/v1/carts/cart_13c918b604f64d04/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "POST /api/v1/carts/cart_13c918b604f64d04/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "PATCH /api/v1/carts/cart_13c918b604f64d04/items/8901058003765 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "DELETE /api/v1/carts/cart_13c918b604f64d04/items/8901719128608 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /shop HTTP/1.1" 200 OK
+2026-12-24 19:31:45,470 - fastshop.ws - INFO - WebSocket client disconnected from global
+INFO:     127.0.0.1:51100 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/carts/cart_13c918b604f64d04 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51106 - "WebSocket /api/v1/ws/store-overview?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:31:45,536 - fastshop.ws - INFO - WebSocket client joined channel: global. Total clients: 1
+INFO:     127.0.0.1:60296 - "GET /api/v1/carts/cart_13c918b604f64d04 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "GET /api/v1/products?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51100 - "POST /api/v1/orders HTTP/1.1" 201 Created
+INFO:     127.0.0.1:51100 - "GET /api/v1/carts/cart_13c918b604f64d04 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "GET /api/v1/orders/FS-504ACC/qr-image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51122 - "WebSocket /api/v1/ws/order/FS-504ACC?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:31:47,206 - fastshop.ws - INFO - WebSocket client joined channel: order:FS-504ACC. Total clients: 1
+INFO:     127.0.0.1:60296 - "GET /api/v1/orders/FS-504ACC HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "GET /staff HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "POST /api/v1/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:60296 - "GET /api/v1/orders/FS-504ACC HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35508 - "WebSocket /api/v1/ws/counter/03?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:31:49,683 - fastshop.ws - INFO - WebSocket client joined channel: counter:03. Total clients: 1
+INFO:     127.0.0.1:35516 - "GET /api/v1/staff/orders/active HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51134 - "GET /api/v1/staff/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35516 - "GET /api/v1/staff/orders/active HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35526 - "GET /api/v1/staff/dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35534 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35534 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "GET /api/v1/orders/FS-504ACC HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35534 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35534 - "GE

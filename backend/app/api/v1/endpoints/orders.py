@@ -1,14 +1,27 @@
+import asyncio
 import uuid
+import weakref
+from contextlib import nullcontext
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, update, delete
+from sqlalchemy import select, func, update, delete, text
 from sqlalchemy.exc import IntegrityError
 
+from app.core.config import settings
+from app.core.money import calc_basket_totals_decimal, calc_line_total_decimal, quantize_money, round_money
 from app.db.session import get_db
 from app.models.order import Order, OrderItem
+from app.models.payment import (
+    PAYMENT_MODE_DEMO,
+    PAYMENT_STATUS_PENDING,
+    PAYMENT_STATUS_SIMULATED_SUCCESS,
+    REFUNDED_PAYMENT_STATUSES,
+    SETTLED_PAYMENT_STATUSES,
+    Payment,
+)
 from app.models.counter import Counter
 from app.models.product import Product
 from app.models.user import User
@@ -21,52 +34,45 @@ from app.schemas.order import (
     QRVerificationResponse,
 )
 from app.schemas.ws import WebSocketMessage
+from datetime import timedelta
+from app.services.orchestration_service import (
+    assign_order_auto,
+    record_assignment_log,
+    select_best_counter,
+    utc_now_naive,
+)
+from app.services.payment_events import broadcast_paid_order_events
+from app.services.inventory_service import record_stock_movement
+from app.services.shopping_session_service import sync_session_on_checkout
 from app.services.qr_service import qr_service
 from app.services.websocket_manager import ws_manager
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
 
+# Serializes SQLite counter allocation + order commit per event loop within this process.
+# PostgreSQL uses transaction-scoped advisory locks so serialization works across workers.
+_sqlite_counter_locks: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]" = weakref.WeakKeyDictionary()
+_COUNTER_ASSIGN_ADVISORY_LOCK_ID = 73019421
+
+
+def get_counter_lock(db: AsyncSession):
+    if "sqlite" not in db.get_bind().dialect.name.lower():
+        return nullcontext()
+    loop = asyncio.get_running_loop()
+    lock = _sqlite_counter_locks.get(loop)
+    if lock is None:
+        lock = asyncio.Lock()
+        _sqlite_counter_locks[loop] = lock
+    return lock
+
+
 async def _assign_counter(db: AsyncSession, total_item_units: int) -> Counter:
-    """
-    Least-queue-load counter assignment.
-    Prefers express counters for small orders (<=5 units), avoids them for larger.
-    Breaks ties by counter_number (predictable, deterministic).
-    """
-    c_stmt = select(Counter).where(Counter.is_active == True)
-    c_res = await db.execute(c_stmt)
-    all_counters = c_res.scalars().all()
-
-    if not all_counters:
+    """Delegates to the Stage 2 deterministic orchestration scoring engine."""
+    pick = await select_best_counter(db, total_item_units)
+    if not pick:
         raise HTTPException(status_code=503, detail="No active checkout counters available.")
-
-    best: Optional[Counter] = None
-    min_load = float("inf")
-
-    for counter in all_counters:
-        # Express counters: only accept <= 5 item units
-        if counter.is_express and total_item_units > 5:
-            continue
-
-        # Count orders currently pending verification at this counter
-        load_stmt = select(func.count(Order.id)).where(
-            Order.assigned_counter_number == counter.counter_number,
-            Order.is_verified_by_cashier == False,
-        )
-        load = (await db.execute(load_stmt)).scalar() or 0
-
-        # Prefer express for small orders (speed factor bonus)
-        effective_load = load - (0.5 if counter.is_express and total_item_units <= 5 else 0)
-
-        if effective_load < min_load or (effective_load == min_load and best and counter.counter_number < best.counter_number):
-            min_load = effective_load
-            best = counter
-
-    if not best:
-        # Fallback: any counter, ignoring express restriction
-        best = min(all_counters, key=lambda c: c.counter_number)
-
-    return best
+    return pick[0]
 
 
 @router.post("", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
@@ -106,212 +112,242 @@ async def create_order(
                 )
             return existing_order
 
-    # --- Server-side price validation & atomic stock decrement ---
+    # --- Server-side price validation, atomic stock decrement, assignment, and commit ---
+    # Wrapped in get_counter_lock(db) on SQLite so concurrent checkouts and /pay never lock-collide.
     validated_items = []
     stock_updates = []
-    for item in payload.items:
-        product = await find_active_product_by_barcode(db, item.product_barcode)
+    async with get_counter_lock(db):
+      try:
+        # Validate and coalesce duplicate barcodes cleanly before stock updates & OrderItem creation.
+        canonical_quantities = {}
+        canonical_products = {}
+        for item in payload.items:
+            if item.quantity <= 0:
+                raise HTTPException(status_code=400, detail=f"Quantity must be at least 1 for '{item.product_barcode}'.")
+            product = await find_active_product_by_barcode(db, item.product_barcode)
+            if not product:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Product with barcode '{item.product_barcode}' not found or inactive.",
+                )
+            canonical_products[product.barcode] = product
+            canonical_quantities[product.barcode] = canonical_quantities.get(product.barcode, 0) + int(item.quantity)
 
-        if not product:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Product with barcode '{item.product_barcode}' not found or inactive.",
-            )
-        if item.quantity <= 0:
-            raise HTTPException(status_code=400, detail=f"Quantity must be at least 1 for '{product.name}'.")
-        if product.stock_qty <= 0:
-            raise HTTPException(status_code=400, detail=f"'{product.name}' is out of stock.")
-        if product.stock_qty < item.quantity:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Cannot purchase {item.quantity} units of '{product.name}'. Only {product.stock_qty} in stock."
-            )
+        # Sort by barcode so concurrent multi-item checkouts acquire Product row locks deterministically (deadlock-free on PG)
+        for barcode in sorted(canonical_quantities.keys()):
+            product = canonical_products[barcode]
+            qty = canonical_quantities[barcode]
 
-        # Atomic stock decrement using RETURNING so WS payload reflects exact DB stock (avoids double-subtraction)
-        stock_update_stmt = (
-            update(Product)
-            .where(Product.barcode == product.barcode, Product.stock_qty >= item.quantity, Product.is_active == True)
-            .values(stock_qty=Product.stock_qty - item.quantity)
-            .returning(Product.stock_qty)
+            if product.stock_qty <= 0:
+                raise HTTPException(status_code=400, detail=f"'{product.name}' is out of stock.")
+            if product.stock_qty < qty:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot purchase {qty} units of '{product.name}'. Only {product.stock_qty} in stock."
+                )
+
+            # Atomic stock decrement using RETURNING so WS payload reflects exact DB stock (avoids double-subtraction)
+            stock_update_stmt = (
+                update(Product)
+                .where(Product.barcode == product.barcode, Product.stock_qty >= qty, Product.is_active == True)
+                .values(stock_qty=Product.stock_qty - qty)
+                .returning(Product.stock_qty)
+            )
+            update_res = await db.execute(stock_update_stmt)
+            new_stock = update_res.scalar_one_or_none()
+            if new_stock is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Concurrent purchase conflict: remaining stock for '{product.name}' is insufficient."
+                )
+
+            init_stock = getattr(product, "initial_stock_qty", 100) or 100
+
+            validated_items.append({
+                "barcode": product.barcode,
+                "name": product.name,
+                "price": quantize_money(product.price),       # Server price — immutable Decimal
+                "quantity": qty,
+                "new_stock": new_stock,
+                "initial_stock": init_stock,
+            })
+
+            stock_updates.append({
+                "barcode": product.barcode,
+                "name": product.name,
+                "stock_qty": new_stock,
+                "initial_stock_qty": init_stock,
+                "stock_change": new_stock - init_stock,
+                "price": round_money(product.price),
+            })
+
+        # --- Calculate financials ---
+        subtotal, tax_amount, discount_amount, total_amount = calc_basket_totals_decimal(
+            (v["price"], v["quantity"]) for v in validated_items
         )
-        update_res = await db.execute(stock_update_stmt)
-        new_stock = update_res.scalar_one_or_none()
-        if new_stock is None:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Concurrent purchase conflict: remaining stock for '{product.name}' is insufficient."
-            )
 
-        init_stock = getattr(product, "initial_stock_qty", 100) or 100
+        total_item_units = sum(v["quantity"] for v in validated_items)
 
-        validated_items.append({
-            "barcode": product.barcode,
-            "name": product.name,
-            "price": product.price,       # Server price — immutable
-            "quantity": item.quantity,
-            "new_stock": new_stock,
-            "initial_stock": init_stock,
-        })
-
-        stock_updates.append({
-            "barcode": product.barcode,
-            "name": product.name,
-            "stock_qty": new_stock,
-            "initial_stock_qty": init_stock,
-            "stock_change": new_stock - init_stock,
-            "price": product.price
-        })
-
-    # --- Calculate financials ---
-    subtotal = round(sum(v["price"] * v["quantity"] for v in validated_items), 2)
-    tax_amount = round(subtotal * 0.05, 2)           # 5% GST
-    discount_amount = round(15.0 if subtotal > 50 else 0.0, 2)
-    total_amount = max(0.0, round(subtotal + tax_amount - discount_amount, 2))
-
-    total_item_units = sum(v["quantity"] for v in validated_items)
-
-    # --- Assign counter ---
-    assigned_counter = None
-    if payload.preferred_counter:
-        c_res = await db.execute(
-            select(Counter).where(Counter.counter_number == payload.preferred_counter, Counter.is_active == True)
-        )
-        assigned_counter = c_res.scalars().first()
-
-    if not assigned_counter:
-        assigned_counter = await _assign_counter(db, total_item_units)
-
-
-    order_number = f"FS-{uuid.uuid4().hex[:6].upper()}"
-
-    # QR token = just the order number. Nothing else.
-    qr_token = order_number
-
-    customer_name = (
-        user.display_name if user else (payload.customer_identifier or "Guest")
-    )
-
-    order = Order(
-        order_number=order_number,
-        customer_identifier=customer_name,
-        user_id=user.id if user else None,
-        subtotal=subtotal,
-        tax_amount=tax_amount,
-        discount_amount=discount_amount,
-        total_amount=total_amount,
-        # Server-decided. Real payments are not integrated yet (demo mode), so every
-        # order is recorded as PAID. TODO(payments, last priority): replace this with
-        # the verified result from the payment provider. Never trust the client here.
-        payment_status="PAID",
-        payment_method=payload.payment_method,
-        counter_id=assigned_counter.id,
-        assigned_counter_number=assigned_counter.counter_number,
-        qr_token=qr_token,
-        verification_status="PENDING",
-        idempotency_key=idemp_key,
-    )
-    db.add(order)
-    await db.flush()
-
-    for v in validated_items:
-        db.add(OrderItem(
-            order_id=order.id,
-            product_barcode=v["barcode"],
-            product_name=v["name"],
-            unit_price=v["price"],
-            quantity=v["quantity"],
-            total_price=round(v["price"] * v["quantity"], 2),
-        ))
-
-    # Atomically clean up customer server-side cart session in same transaction
-    if payload.cart_id:
-        from app.models.cart import Cart, CartItem
-        cart_res = await db.execute(select(Cart).where(Cart.id == payload.cart_id))
-        c_obj = cart_res.scalars().first()
-        if c_obj:
-            if not c_obj.customer_identifier or c_obj.customer_identifier == user.username or user.role in ("admin", "staff", "store_admin"):
-                c_obj.status = "COMPLETED"
-                await db.execute(delete(CartItem).where(CartItem.cart_id == payload.cart_id))
-
-    try:
-        await db.commit()
-    except IntegrityError:
-        await db.rollback()
-        if idemp_key:
-            idemp_res = await db.execute(select(Order).where(Order.idempotency_key == idemp_key))
-            existing_order = idemp_res.scalars().first()
-            if existing_order:
-                if existing_order.user_id != user.id:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail="Idempotency key is already used by another account.",
+        # Deferred-payment orders stay UNASSIGNED until POST /orders/{n}/pay succeeds.
+        assigned_counter = None
+        if not payload.defer_payment:
+            if payload.preferred_counter and settings.counter_override_enabled:
+                c_res = await db.execute(
+                    select(Counter).where(
+                        Counter.counter_number == payload.preferred_counter,
+                        Counter.is_active == True,
                     )
-                return existing_order
+                )
+                assigned_counter = c_res.scalars().first()
+
+            if not assigned_counter:
+                assigned_counter = await _assign_counter(db, total_item_units)
+
+        order_number = f"FS-{uuid.uuid4().hex[:6].upper()}"
+
+        # QR token = just the order number. Nothing else.
+        qr_token = order_number
+
+        customer_name = (
+            user.display_name if user else (payload.customer_identifier or "Guest")
+        )
+
+        payment_ref = None if payload.defer_payment else f"DEMO-{uuid.uuid4().hex[:10].upper()}"
+        initial_order_payment_status = PAYMENT_STATUS_PENDING if payload.defer_payment else "PAID"
+        now_utc = utc_now_naive()
+        order = Order(
+            order_number=order_number,
+            customer_identifier=customer_name,
+            user_id=user.id if user else None,
+            subtotal=subtotal,
+            tax_amount=tax_amount,
+            discount_amount=discount_amount,
+            total_amount=total_amount,
+            # Server-decided demo mode. defer_payment=True awaits explicit POST /orders/{n}/pay;
+            # legacy defer_payment=False keeps "PAID" for backward compatibility while recording
+            # a traceable DEMO / SIMULATED_SUCCESS payment row atomically.
+            payment_status=initial_order_payment_status,
+            payment_method=PAYMENT_MODE_DEMO if payload.defer_payment else payload.payment_method,
+            payment_mode=PAYMENT_MODE_DEMO,
+            payment_reference=payment_ref,
+            counter_id=assigned_counter.id if assigned_counter else None,
+            assigned_counter_number=assigned_counter.counter_number if assigned_counter else "UNASSIGNED",
+            assigned_at=now_utc if assigned_counter else None,
+            assignment_reason=(
+                "Assigned at checkout (legacy immediate mode)" if assigned_counter else "Awaiting payment confirmation"
+            ),
+            stock_reserved_at=now_utc if payload.defer_payment else None,
+            reservation_expires_at=(
+                now_utc + timedelta(minutes=settings.STOCK_RESERVATION_MINUTES) if payload.defer_payment else None
+            ),
+            qr_token=qr_token,
+            verification_status="PENDING",
+            idempotency_key=idemp_key,
+        )
+        db.add(order)
+        await db.flush()
+        if assigned_counter:
+            assigned_counter.last_activity_at = now_utc
+            record_assignment_log(
+                db, order, None, assigned_counter.counter_number, "AUTO_ASSIGNED",
+                "Assigned at checkout (legacy immediate mode)",
+            )
+
+        created_payment = None
+        if not payload.defer_payment:
+            created_payment = Payment(
+                order_id=order.id,
+                customer_id=user.id if user else None,
+                payment_reference=payment_ref,
+                payment_method=payload.payment_method,
+                payment_mode=PAYMENT_MODE_DEMO,
+                amount=total_amount,
+                currency="INR",
+                payment_status=PAYMENT_STATUS_SIMULATED_SUCCESS,
+                idempotency_key=idemp_key,
+            )
+            db.add(created_payment)
+
+        for v in validated_items:
+            db.add(OrderItem(
+                order_id=order.id,
+                product_barcode=v["barcode"],
+                product_name=v["name"],
+                unit_price=v["price"],
+                quantity=v["quantity"],
+                total_price=calc_line_total_decimal(v["price"], v["quantity"]),
+            ))
+            record_stock_movement(
+                db,
+                barcode=v["barcode"],
+                product_name=v["name"],
+                movement_type="RESERVATION_CREATED" if payload.defer_payment else "SALE_DEDUCTED",
+                previous_stock=v["new_stock"] + v["quantity"],
+                new_stock=v["new_stock"],
+                reason=(
+                    f"Stock reserved for pending order #{order.order_number}"
+                    if payload.defer_payment
+                    else f"Sold in immediate demo order #{order.order_number}"
+                ),
+                actor_username=user.username,
+                actor_user_id=user.id,
+                order_number=order.order_number,
+            )
+
+        # Atomically validate and close customer server-side cart session (fixes BUG-008)
+        if payload.cart_id:
+            from app.models.cart import Cart, CartItem
+            cart_res = await db.execute(select(Cart).where(Cart.id == payload.cart_id))
+            c_obj = cart_res.scalars().first()
+            if not c_obj:
+                await db.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Cart '{payload.cart_id}' not found.",
+                )
+            is_cart_owner = (
+                (c_obj.user_id == user.id)
+                if c_obj.user_id is not None
+                else (not c_obj.customer_identifier or c_obj.customer_identifier == user.username)
+            )
+            if not is_cart_owner and user.role not in ("admin", "staff", "store_admin"):
+                await db.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied. This cart belongs to another user.",
+                )
+            c_obj.status = "COMPLETED"
+            await db.execute(delete(CartItem).where(CartItem.cart_id == payload.cart_id))
+        if user.role == "customer":
+            await sync_session_on_checkout(db, user, payload.cart_id, order)
+
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            if idemp_key:
+                idemp_res = await db.execute(select(Order).where(Order.idempotency_key == idemp_key))
+                existing_order = idemp_res.scalars().first()
+                if existing_order:
+                    if existing_order.user_id != user.id:
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail="Idempotency key is already used by another account.",
+                        )
+                    return existing_order
+            raise
+      except HTTPException:
+        await db.rollback()
         raise
     await db.refresh(order)
 
-    # Real-time WebSocket broadcasts across store
-    # 1. Counter specific alert (broadcasts to counter channel, admin, and order channel)
-    order_notification = WebSocketMessage(
-        event="NEW_ORDER_ASSIGNED",
-        counter_number=assigned_counter.counter_number,
-        data={
-            "order_number": order.order_number,
-            "customer": order.customer_identifier,
-            "items_count": len(validated_items),
-            "total": order.total_amount,
-            "assigned_counter_number": assigned_counter.counter_number,
-            "verification_status": order.verification_status,
-        },
-    )
-    await ws_manager.broadcast_order_event(
-        order_number=order.order_number,
-        counter_number=assigned_counter.counter_number,
-        message=order_notification
-    )
-    # Also broadcast alias NEW_ORDER for compatibility
-    await ws_manager.broadcast_to_channel(
-        f"counter:{assigned_counter.counter_number}",
-        WebSocketMessage(
-            event="NEW_ORDER",
-            counter_number=assigned_counter.counter_number,
-            data=order_notification.data
-        )
-    )
+    # Real-time WebSocket broadcasts after commit.
+    # Unpaid deferred orders hold off staff/payment-success alerts until /orders/{n}/pay commits.
+    if created_payment is not None:
+        await db.refresh(created_payment)
+        await broadcast_paid_order_events(order, validated_items, payment=created_payment)
 
-    # 2. Scoped real-time transaction event (only admin and assigned counter receive order/customer details)
-    tx_event = WebSocketMessage(
-        event="NEW_TRANSACTION",
-        counter_number=assigned_counter.counter_number,
-        data={
-            "order_number": order.order_number,
-            "customer_identifier": order.customer_identifier,
-            "total_amount": order.total_amount,
-            "subtotal": order.subtotal,
-            "tax_amount": order.tax_amount,
-            "discount_amount": order.discount_amount,
-            "payment_method": order.payment_method,
-            "payment_status": order.payment_status,
-            "verification_status": order.verification_status,
-            "assigned_counter_number": order.assigned_counter_number,
-            "items_count": len(validated_items),
-            "created_at": order.created_at.isoformat() if order.created_at else None,
-            "products": [
-                {
-                    "barcode": v["barcode"],
-                    "name": v["name"],
-                    "price": v["price"],
-                    "quantity": v["quantity"],
-                    "subtotal": round(v["price"] * v["quantity"], 2)
-                }
-                for v in validated_items
-            ]
-        }
-    )
-    await ws_manager.broadcast_to_channel("admin", tx_event)
-    await ws_manager.broadcast_to_channel(f"counter:{assigned_counter.counter_number}", tx_event)
-
-    # 3. Global real-time stock update event (updates admin inventory table & customer view immediately)
+    # Global real-time stock update event (updates admin inventory table & customer view immediately)
     await ws_manager.broadcast_global(
         WebSocketMessage(
             event="STOCK_UPDATED",
@@ -342,7 +378,7 @@ async def verify_order_qr(
     if not order:
         return QRVerificationResponse(valid=False, message="Order not found.")
 
-    if order.payment_status != "PAID":
+    if order.payment_status not in SETTLED_PAYMENT_STATUSES:
         return QRVerificationResponse(valid=False, message="Payment not confirmed for this order.")
 
     return QRVerificationResponse(

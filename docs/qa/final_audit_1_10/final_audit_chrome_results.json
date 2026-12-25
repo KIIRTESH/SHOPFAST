@@ -1,0 +1,119 @@
+{
+  "multiWorkerRejected": true,
+  "customerViewports": {
+    "360x800": {
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "375x812": {
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "390x844": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "430x932": {
+      "scrollWidth": 430,
+      "innerWidth": 430,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "768x1024": {
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "1366x768": {
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    },
+    "1440x900": {
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "overflowPx": 0,
+      "hasHtml5QrcodeLocal": true,
+      "minVisiblePrimaryButtonPx": 52,
+      "xssExecuted": false
+    }
+  },
+  "staffViewports": {
+    "768x1024": {
+      "overflowPx": 0
+    },
+    "1366x768": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    }
+  },
+  "adminViewports": {
+    "768x1024": {
+      "overflowPx": 0
+    },
+    "1366x768": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    }
+  },
+  "xssSafety": {
+    "adminXssBlocked": true,
+    "staffXssBlocked": true
+  },
+  "scannerOfflineAndCleanup": {
+    "unknownBarcodeHandled": true,
+    "manualEntryAddedParleG": true,
+    "scannerCleanedUpOnLeave": true
+  },
+  "stabilizationChecks": {
+    "adminLogout": {
+      "timerCleared": true,
+      "wsClosed": true,
+      "userCleared": true,
+      "statusText": "Offline"
+    },
+    "staffLogout": {
+      "activeTabVerify": true,
+      "statusText": "Offline",
+      "userCleared": true
+    },
+    "customerCartAndCheckout": {
+      "livePriceSyncedTo30": true,
+      "serializedQtyIs3": true,
+      "stalePendingOrderRecoveredAndPaid": true,
+      "demoReceiptTitleHonest": true,
+      "oddPaisaGstSplitExact": true
+    }
+  },
+  "pageErrors": [],
+  "browserVersion": "161.0.8219.4",
+  "xssOrder": {
+    "orderNumber": "FS-E13FCC",
+    "counter": "03",
+    "total": 74.57
+  }
+}

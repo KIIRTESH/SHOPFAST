@@ -1,0 +1,152 @@
+{
+  "steps": {
+    "guestStart": {
+      "sessionCode": "SES-B3A76EAE0451",
+      "cartId": "cart_6c132e36f15844e3",
+      "isGuest": true,
+      "bannerText": "Session SES-B3A76EAE0451 · ACTIVE"
+    },
+    "bug006UnknownBarcode": {
+      "shown": true,
+      "text": "Barcode \"0000000000000\" was not found in this store catalog. Try again or search by product name."
+    },
+    "cartBeforeReload": {
+      "sessionCode": "SES-B3A76EAE0451",
+      "cartId": "cart_6c132e36f15844e3",
+      "qtyMaggi": 2,
+      "qtyNb": 1
+    },
+    "afterReload": {
+      "sessionCode": "SES-B3A76EAE0451",
+      "cartId": "cart_6c132e36f15844e3",
+      "qtyMaggi": 2,
+      "qtyNb": 1,
+      "sameSession": true,
+      "sameCart": true
+    },
+    "paidAndAssigned": {
+      "orderNumber": "FS-E6D4DD",
+      "counter": "03",
+      "paymentStatus": "SIMULATED_SUCCESS",
+      "paymentMode": "DEMO",
+      "paymentRef": "DEMO-70A13FBCE1",
+      "total": 139.35,
+      "newSessionCode": "SES-757AD12A82D6"
+    },
+    "staffCleared": {
+      "staffUser": "staff03",
+      "status": 200,
+      "verification_status": "CLEARED"
+    },
+    "linkedAccountDashboard": {
+      "displayName": "Stage3 Demo Shopper",
+      "orders": "1",
+      "sessions": "2",
+      "paymentsCount": 1
+    },
+    "adminSearchCustomer": "Stage3 Demo Shopper @s3demo_sbqxp Registered s3demo_sbqxp@example.com 9876543210 2 (1 active) 1 · ₹139.35 — 24/12/26, 4:37 pm View",
+    "adminCustomerTimelineOk": true,
+    "adminActiveCartsVisible": true
+  },
+  "checks": {
+    "crossCustomerCartBlocked": true,
+    "duplicateOrderPrevented": true,
+    "rawTokenLeakedInServerLog": false
+  },
+  "responsive": {
+    "customer_account_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "customer_account_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "customer_account_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "customer_account_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "customer_account_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    },
+    "admin_customers_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "admin_customers_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "admin_customers_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "admin_customers_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "admin_customers_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:8025/api/v1/products/barcode/0000000000000",
+        "status": 404
+      }
+    ]
+  },
+  "expectedUnknown404Count": 0,
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4"
+}

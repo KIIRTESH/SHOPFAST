@@ -222,6 +222,7 @@ async def test_staff_cannot_access_admin_only_endpoints():
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_staff_counter_isolation_and_verification_workflow(customer_auth_headers):
     """
     Staff tests:

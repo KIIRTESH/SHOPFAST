@@ -10,6 +10,7 @@ from app.core.auth import create_pin_hash
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_counter_isolation_operational_views(admin_auth_headers, customer_auth_headers):
     """
     Phase 16 Test Scenarios:
@@ -104,6 +105,7 @@ async def test_counter_isolation_operational_views(admin_auth_headers, customer_
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_counter_boundary_security(admin_auth_headers, customer_auth_headers):
     """
     Ensure an order assigned to Counter 01 CANNOT be processed or verified
@@ -282,6 +284,7 @@ async def test_global_revenue_system_wide_and_counter_isolation(admin_auth_heade
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_staff_cross_counter_api_denial_and_isolation(customer_auth_headers):
     """
     Validates strict backend counter isolation:
@@ -391,6 +394,7 @@ async def test_staff_cross_counter_api_denial_and_isolation(customer_auth_header
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_admin_portal_global_access_preserved(customer_auth_headers):
     """
     Confirms Store Admin (admin3 & admin) maintains authorized visibility across all counters.
@@ -471,6 +475,7 @@ async def test_admin_portal_global_access_preserved(customer_auth_headers):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_logout_and_login_isolation_persistence(customer_auth_headers):
     """
     Verify counter access isolation persists across logout and login.
@@ -553,6 +558,7 @@ async def test_unassigned_order_safety(admin_auth_headers):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_section_5_nine_verification_scenarios(customer_auth_headers):
     """
     Direct verification of all 9 criteria from Section 5 of requirements:
@@ -703,6 +709,7 @@ async def test_section_5_nine_verification_scenarios(customer_auth_headers):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_counter_authorization_and_store_admin_role_consistency(customer_auth_headers):
     """
     Targeted regression tests for Issue 1: Counter Authorization and Store Admin Role Inconsistency.
@@ -938,6 +945,7 @@ async def test_counter_authorization_and_store_admin_role_consistency(customer_a
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_nonexistent_and_invalid_counter_assignment_denial(customer_auth_headers):
     """
     Focused regression test for targeted fix:
