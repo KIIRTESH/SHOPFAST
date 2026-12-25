@@ -1,12 +1,14 @@
 import asyncio
 import csv
 import io
+import os
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -388,13 +390,11 @@ def test_stage6_legacy_sqlite_migration():
         con.commit()
         con.close()
 
-        env = {"DATABASE_URL": f"sqlite+aiosqlite:///{tf.name}", "PATH": ""}
-        import os
         run_env = os.environ.copy()
-        run_env["DATABASE_URL"] = env["DATABASE_URL"]
+        run_env["DATABASE_URL"] = f"sqlite+aiosqlite:///{tf.name}"
         proc = subprocess.run(
             [sys.executable, "-c", "import asyncio; from app.db.init_db import init_db; asyncio.run(init_db())"],
-            cwd="/home/kiirtesh/SHOPFAST/shopfast/backend",
+            cwd=str(Path(__file__).resolve().parents[1]),
             env=run_env,
             capture_output=True,
             text=True,
