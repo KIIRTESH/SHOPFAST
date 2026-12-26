@@ -1,0 +1,100 @@
+{
+  "logs": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "responsive": {
+    "1440x900": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "1366x768": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "768x1024": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "390x844": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "360x800": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    }
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4",
+  "fiveOrders": [
+    {
+      "order_number": "FS-882E1E",
+      "assigned_counter_number": "03",
+      "payment_reference": "DEMO-3F629C7055",
+      "payment_status": "SIMULATED_SUCCESS"
+    },
+    {
+      "order_number": "FS-07BF7C",
+      "assigned_counter_number": "07",
+      "payment_reference": "DEMO-1076CBDD56",
+      "payment_status": "SIMULATED_SUCCESS"
+    },
+    {
+      "order_number": "FS-F776DE",
+      "assigned_counter_number": "03",
+      "payment_reference": "DEMO-7732C572B6",
+      "payment_status": "SIMULATED_SUCCESS"
+    },
+    {
+      "order_number": "FS-2EDD51",
+      "assigned_counter_number": "07",
+      "payment_reference": "DEMO-087E3808A6",
+      "payment_status": "SIMULATED_SUCCESS"
+    },
+    {
+      "order_number": "FS-D0FC8D",
+      "assigned_counter_number": "UNASSIGNED",
+      "payment_reference": "DEMO-35DD57087D",
+      "payment_status": "SIMULATED_SUCCESS"
+    }
+  ],
+  "uniqueOrderCount": 5,
+  "uniquePaymentRefCount": 5,
+  "counterCounts": {
+    "03": 2,
+    "07": 2,
+    "UNASSIGNED": 1
+  },
+  "staffCrossCounterBlocked": 400,
+  "unassignedAfterRecoverCount": 0,
+  "manualReassign": {
+    "status": 200,
+    "from": "07",
+    "to": "04"
+  },
+  "custFlaggedLive": {
+    "verif": "FLAGGED",
+    "title": "Staff assistance required — please see the cashier at your counter."
+  },
+  "allFiveCustomersClearedAfterReload": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "rawTokenLeakInServerLog": false
+}

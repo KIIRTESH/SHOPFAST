@@ -5,6 +5,7 @@ from app.db.init_db import init_db
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_full_customer_to_counter_lifecycle(admin_auth_headers):
     """
     Complete End-to-End Self-Checkout to Express Counter Verification Lifecycle:
@@ -98,7 +99,7 @@ async def test_full_customer_to_counter_lifecycle(admin_auth_headers):
         assert admin_order_data["order_number"] == order_num
         assert admin_order_data["verification_status"] in ["PENDING", "IN_PROGRESS"]
 
-        # Step 7: Cashier scans the customer's items physically at counter
+        # Step 7: Cashier scans both units of the customer's item physically at counter
         scan_res = await client.post("/api/v1/admin/verify/scan", json={
             "order_number": order_num,
             "scanned_barcode": "8902519009807",
@@ -108,6 +109,14 @@ async def test_full_customer_to_counter_lifecycle(admin_auth_headers):
         scan_data = scan_res.json()
         assert scan_data["status"] in ["MATCHED", "ALL_CLEARED"]
         assert scan_data["scanned_qty"] >= 1
+        if not scan_data["is_all_matched"]:
+            scan2_res = await client.post("/api/v1/admin/verify/scan", json={
+                "order_number": order_num,
+                "scanned_barcode": "8902519009807",
+                "counter_number": "03"
+            }, headers=admin_auth_headers)
+            assert scan2_res.status_code == 200
+            assert scan2_res.json()["is_all_matched"] is True
 
         # Step 8: Admin marks verification as complete / cleared
         verify_res = await client.post("/api/v1/admin/verify/complete", json={

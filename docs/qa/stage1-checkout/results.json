@@ -1,0 +1,129 @@
+{
+  "logs": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "responsive": {
+    "1440x900": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "1366x768": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "768x1024": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "390x844": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    },
+    "360x800": {
+      "customer": 0,
+      "staff": 0,
+      "admin": 0
+    }
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4",
+  "cartPersistence": {
+    "cartBeforeReload": [
+      [
+        "8901058003765",
+        2
+      ],
+      [
+        "8902519009807",
+        2
+      ]
+    ],
+    "cartAfterReload": {
+      "items": [
+        [
+          "8901058003765",
+          2
+        ],
+        [
+          "8902519009807",
+          2
+        ]
+      ],
+      "grandTotal": 176.1
+    }
+  },
+  "processing": {
+    "disabledImmediately": true,
+    "textImmediately": "⏳ Processing Demo Payment..."
+  },
+  "customerOrder": {
+    "order_number": "FS-EA92B5",
+    "assigned_counter_number": "03",
+    "total_amount": 176.1,
+    "payment_reference": "DEMO-565D497796",
+    "payment_mode": "DEMO",
+    "payment_status": "SIMULATED_SUCCESS",
+    "verification_status": "PENDING",
+    "items": [
+      {
+        "product_barcode": "8901058003765",
+        "product_name": "Maggi 2-Minute Noodles",
+        "unit_price": 56,
+        "quantity": 2,
+        "id": 1,
+        "total_price": 112
+      },
+      {
+        "product_barcode": "8902519009807",
+        "product_name": "Classmate Notebook",
+        "unit_price": 35,
+        "quantity": 2,
+        "id": 2,
+        "total_price": 70
+      }
+    ]
+  },
+  "singleSubmit": {
+    "postOrders": 1,
+    "postPays": 1
+  },
+  "staffFlow": {
+    "staffAutoQueueSeesOrder": true,
+    "discVisible": true,
+    "custFlaggedText": {
+      "verifText": "FLAGGED",
+      "titleText": "Staff assistance required — please see the cashier at your counter."
+    }
+  },
+  "adminOverview": {
+    "headerPill": "Demo Volume: ₹176.10",
+    "kpiVolume": "₹176.10",
+    "opsStrip": "Customers: 3\nActive Carts: 0\nCheckouts: 1\nBeing Verified: 0\nFlagged: 0\nUnassigned Paid: 0"
+  },
+  "adminDetailCheck": {
+    "hasPayRef": true,
+    "hasPayMethod": true,
+    "hasTimestamp": true,
+    "hasCleared": true
+  },
+  "adminCountersText": "Counter 01\nCheckout Register 01 • 🛒 Standard\nOPEN\nQueue Load\n0 waiting\nThroughput\n42.0 /min\nOperational Switch:\nClose Register\nCounter 02\nCheckout Register 02 • 🛒 Standard\nOPEN\nQueue Load\n0 waiting\nThroughput\n46.2 /min\nOperational Switch:\nClose Register\nCounter 03\nExpress Lane 03 (<= 5 Items) • ⚡ Express\nOPEN\nQueue Load\n0 waiting\nThroughput\n58.8 /min\nOperational Switch:\nClose Register\nCounter 04\nCheckout Register 04 • 🛒 Standard\nOPEN\nQueue Load\n0 waiting\nThroughput\n39.9 /min\nOperational Switch:\nClose Register\nCounter 07\nFast-Track Counter 07 • ⚡ Express\nOPEN\nQueue Load\n0 waiting\nThroughput\n54.6 /min\nOperational Switch:\nClose Register",
+  "customerFinalHistory": {
+    "hasOrderNum": true,
+    "hasPayRef": true,
+    "hasSimulatedSuccess": true,
+    "hasCleared": true
+  },
+  "rawTokenLeakInServerLog": false
+}

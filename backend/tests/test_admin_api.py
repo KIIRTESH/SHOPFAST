@@ -138,7 +138,9 @@ async def test_admin_verification_workflow(admin_auth_headers, customer_auth_hea
         cleared_data = complete_resp.json()
         assert cleared_data["is_verified_by_cashier"] is True
         assert cleared_data["verification_status"] == "CLEARED"
-        assert cleared_data["verification_duration_seconds"] == 18
+        # Server computes real elapsed verification duration from trusted timestamps (ignores spoofed client duration=18)
+        assert cleared_data["verification_duration_seconds"] is not None
+        assert 0 <= cleared_data["verification_duration_seconds"] < 15
 
 
 @pytest.mark.asyncio

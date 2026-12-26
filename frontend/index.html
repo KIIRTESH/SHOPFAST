@@ -26,10 +26,10 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/static/vendor/html5-qrcode.min.js"></script>
   <script>
     if (!window.Html5Qrcode) {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
+      document.write('<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
     }
   </script>
   <script>
@@ -46,9 +46,9 @@
       window.addEventListener('load', silenceScannerPaused);
     })();
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
   <style>
     :root {
@@ -3545,6 +3545,9 @@
       <div class="drawer-nav-item" onclick="closeDrawer(); openHistory();">
         <span class="nav-icon">🧾</span> Order History
       </div>
+      <div class="drawer-nav-item" onclick="closeDrawer(); openAccount();">
+        <span class="nav-icon">👤</span> My Account &amp; Activity
+      </div>
       <div class="drawer-nav-item" onclick="closeDrawer(); openMallModal();">
         <span class="nav-icon">🏬</span> Switch Mall Location
       </div>
@@ -3634,6 +3637,14 @@
         <div class="auth-field">
           <label>USERNAME</label>
           <input id="regUsername" type="text" autocomplete="username" placeholder="Choose a username" autocapitalize="none">
+        </div>
+        <div class="auth-field">
+          <label>EMAIL (optional)</label>
+          <input id="regEmail" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="auth-field">
+          <label>PHONE (optional)</label>
+          <input id="regPhone" type="tel" autocomplete="tel" placeholder="10-digit mobile number">
         </div>
         <div class="auth-field">
           <label>PIN (4–8 digits)</label>
@@ -3742,6 +3753,12 @@
               <button onclick="showAuthScreen(true)" style="background:white; color:#2563EB; border:1px solid #BFDBFE; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Sign Up</button>
             </div>
           </div>
+        </div>
+
+        <!-- Active Shopping Session Pill -->
+        <div id="homeSessionStatusPill" style="display:none; margin:0 0 12px; padding:8px 12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:11.5px; color:var(--text-muted); justify-content:space-between; align-items:center; gap:8px;">
+          <span id="homeSessionStatusText">Active session</span>
+          <button type="button" onclick="openAccount()" style="background:none; border:none; color:var(--primary); font-weight:800; font-size:11.5px; cursor:pointer; padding:0;">My Account ›</button>
         </div>
 
         <!-- Active Fast-Pass Notification Banner (if customer has an un-cleared order) -->
@@ -3941,7 +3958,7 @@
           </div>
 
           <!-- Persistent Scanner Feedback (unknown barcode, out of stock, offline, camera error) -->
-          <div id="scannerFeedbackCard" class="scanner-feedback-card" role="status">
+          <div id="scannerFeedbackCard" class="scanner-feedback-card" role="status" aria-live="polite">
             <span id="scannerFeedbackText"></span>
             <button type="button" id="scannerFeedbackAction" style="font-size:12px; font-weight:800; color:inherit; text-decoration:underline; white-space:nowrap;" onclick="openManualSearchModal()">Search</button>
           </div>
@@ -3970,7 +3987,7 @@
               title="Go to Cart">
               <span class="cart-icon">🛒</span>
               <div>
-                <div class="sticky-items-label"><span id="scannerBarItemCount">0</span> Items</div>
+                <div class="sticky-items-label"><span id="scannerBarItemCount">0</span> <span id="scannerBarItemLabel">Items</span></div>
                 <div class="sticky-total-label" id="scannerBarTotal">₹0</div>
               </div>
             </div>
@@ -4082,11 +4099,11 @@
                 <span id="breakdownGross">₹0.00</span>
               </div>
               <div class="breakdown-row">
-                <span>Central GST (CGST @ 2.5%):</span>
+                <span>Demo CGST Share (2.5%):</span>
                 <span id="breakdownCGST">₹0.00</span>
               </div>
               <div class="breakdown-row">
-                <span>State GST (SGST @ 2.5%):</span>
+                <span>Demo SGST Share (2.5%):</span>
                 <span id="breakdownSGST">₹0.00</span>
               </div>
               <div class="breakdown-row" style="color:#16A34A;">
@@ -4250,6 +4267,12 @@
                 <div class="success-paid-sum" id="passPaidTotal">₹0 PAID</div>
                 <div class="success-order-meta">
                   <span id="passItemCount">0 items</span> • Order <b id="passOrderNum">#FS-PENDING</b>
+                </div>
+                <div class="success-order-meta" style="margin-top:4px; font-size:11px; opacity:0.95;">
+                  Ref: <b id="passPaymentRef" style="font-family:var(--font-mono);">--</b> • Mode: <b id="passPaymentMode">DEMO</b> • <b id="passPaymentStatus">SIMULATED_SUCCESS</b>
+                </div>
+                <div class="success-order-meta" style="margin-top:2px; font-size:11px; opacity:0.9;">
+                  <span id="passPaymentTime">--</span> • Verification: <b id="passVerifStatus">PENDING</b>
                 </div>
               </div>
             </div>
@@ -4496,6 +4519,82 @@
         </div>
       </section>
 
+      <!-- ===================================================================
+           SCREEN 7: MY ACCOUNT & SHOPPING ACTIVITY
+           =================================================================== -->
+      <section id="screen-account" class="screen">
+        <div class="screen-title-row" style="align-items:center;">
+          <div>
+            <h2 class="screen-title" style="margin:0;">My Account</h2>
+            <p class="screen-subtitle" style="margin:0;">Profile, shopping sessions, and simulated payment history</p>
+          </div>
+          <button type="button" class="pill-chip" onclick="openHistory()" style="cursor:pointer; border:1px solid var(--border); background:var(--surface); padding:6px 12px; font-weight:700; font-size:12px;">🧾 Orders</button>
+        </div>
+
+        <div id="accountLoadingState" style="display:none; text-align:center; padding:32px 0;">
+          <div class="loading-spinner" style="margin:0 auto 10px;"></div>
+          <div style="font-size:13px; color:var(--text-muted);">Loading your account...</div>
+        </div>
+
+        <div id="accountGuestBanner" style="display:none; margin-bottom:14px; padding:14px; background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:14px;">
+          <div style="font-size:13.5px; font-weight:800; color:#1E3A8A; margin-bottom:4px;">Shopping as Guest</div>
+          <p style="font-size:12px; color:#1E40AF; margin:0 0 10px;">Create an account or sign in to keep your active cart, shopping sessions, and demo receipts together.</p>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-orange-cta" style="min-height:40px; padding:8px 14px; font-size:12.5px;" onclick="showAuthScreen(true)">Create Account &amp; Link</button>
+            <button type="button" class="btn-outline-action" style="margin:0; padding:8px 14px; font-size:12.5px;" onclick="showAuthScreen(false)">Sign In &amp; Link</button>
+          </div>
+        </div>
+
+        <div id="accountProfileCard" class="history-order-card" style="cursor:default; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div id="acctDisplayName" style="font-size:17px; font-weight:800; color:var(--text-main);">-</div>
+              <div id="acctUsernameMeta" style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">@-</div>
+              <div id="acctContactMeta" style="font-size:12px; color:var(--text-muted); margin-top:4px;"></div>
+            </div>
+            <span id="acctTypeBadge" class="history-status-badge pending">Customer</span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); text-align:center;">
+            <div><div id="acctOrdersCount" style="font-size:16px; font-weight:800; color:var(--primary);">0</div><div style="font-size:11px; color:var(--text-muted);">Orders</div></div>
+            <div><div id="acctSessionsCount" style="font-size:16px; font-weight:800; color:var(--text-main);">0</div><div style="font-size:11px; color:var(--text-muted);">Sessions</div></div>
+            <div><div id="acctDemoSpend" style="font-size:16px; font-weight:800; color:#15803D; font-family:var(--font-mono);">₹0.00</div><div style="font-size:11px; color:var(--text-muted);">Demo Spend</div></div>
+          </div>
+          <div id="acctDatesMeta" style="font-size:11px; color:var(--text-muted); margin-top:10px;"></div>
+        </div>
+
+        <div id="accountEditCard" class="history-order-card" style="cursor:default; margin-bottom:14px;">
+          <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:10px;">Edit Profile</div>
+          <div id="acctEditError" class="auth-error" style="margin-bottom:8px;"></div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label>DISPLAY NAME</label>
+            <input id="acctEditDisplayName" type="text" maxlength="64" placeholder="Your name">
+          </div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label>EMAIL</label>
+            <input id="acctEditEmail" type="email" maxlength="255" placeholder="you@example.com">
+          </div>
+          <div class="auth-field" style="margin-bottom:12px;">
+            <label>PHONE</label>
+            <input id="acctEditPhone" type="tel" maxlength="32" placeholder="10-digit mobile number">
+          </div>
+          <button type="button" id="acctSaveProfileBtn" class="btn-orange-cta" style="min-height:42px; font-size:13.5px;" onclick="saveCustomerProfile()">Save Profile</button>
+        </div>
+
+        <div class="history-order-card" style="cursor:default; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:14px; font-weight:800; color:var(--text-main);">Shopping Activity &amp; Sessions</div>
+            <button type="button" id="acctAbandonBtn" onclick="abandonMySession()" style="display:none; background:none; border:1px solid #FECACA; color:#B91C1C; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer;">End Active Trip</button>
+          </div>
+          <div id="acctSessionsList" style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; color:var(--text-muted);">No sessions yet.</div>
+        </div>
+
+        <div class="history-order-card" style="cursor:default; margin-bottom:18px;">
+          <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:4px;">Simulated Payment History</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">DEMO / simulation only — no real money was transferred.</div>
+          <div id="acctPaymentsList" style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; color:var(--text-muted);">No demo payments yet.</div>
+        </div>
+      </section>
+
     </main>
 
     <!-- ===================================================================
@@ -4507,50 +4606,40 @@
       <div class="modal-sheet" onclick="event.stopPropagation()">
         <div class="modal-drag-handle"></div>
         <div style="display:flex; align-items:center; justify-content:space-between;">
-          <div style="font-size:17px; font-weight:800; color:var(--text-main);">Choose Payment Method</div>
+          <div style="font-size:17px; font-weight:800; color:var(--text-main);">Demo Payment Checkout</div>
           <button onclick="closePaymentSheet()" style="font-size:20px; color:var(--text-muted); padding:4px;"
             aria-label="Close Payment Modal">✕</button>
         </div>
-        <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Select a method to simulate checkout and receive your counter pass.</p>
-        <div class="demo-payment-badge">DEMO PAYMENT — Real payments are disabled. No money is charged.</div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Review your server-validated order total before confirming simulated payment.</p>
+        <div class="demo-payment-badge">DEMO PAYMENT — Simulation only. No actual money will be transferred.</div>
+
+        <div id="paymentModalSummary" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin:12px 0; font-size:12.5px;">
+          <div id="paymentSummaryItems" style="display:flex; flex-direction:column; gap:5px; max-height:130px; overflow-y:auto; margin-bottom:8px;"></div>
+          <div style="border-top:1px dashed var(--border-strong); padding-top:8px; display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span id="paySumSubtotal" style="font-family:var(--font-mono);">₹0.00</span></div>
+            <div style="display:flex; justify-content:space-between; color:#16A34A;"><span>Discount</span><span id="paySumDiscount" style="font-family:var(--font-mono);">-₹0.00</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>Demo Tax (5% Simulated)</span><span id="paySumTaxes" style="font-family:var(--font-mono);">₹0.00</span></div>
+            <div style="display:flex; justify-content:space-between; font-weight:800; font-size:14px; border-top:1px solid var(--border); padding-top:6px; margin-top:2px;"><span>Payable (Demo)</span><span id="paySumTotal" style="font-family:var(--font-mono); color:var(--primary);">₹0.00</span></div>
+          </div>
+        </div>
 
         <div class="pay-methods-list">
-          <div class="pay-method-option selected" data-method="UPI" onclick="selectPayOption(this)">
+          <div class="pay-method-option selected" data-method="DEMO" onclick="selectPayOption(this)">
             <div class="pay-method-left">
-              <div class="pay-method-icon" style="color:#00B9F5;">⚡</div>
+              <div class="pay-method-icon" style="color:var(--primary);">🧪</div>
               <div>
-                <div class="pay-method-name">UPI (GPay / PhonePe / Paytm)</div>
-                <div class="pay-method-sub">Instant zero-fee payment</div>
+                <div class="pay-method-name">Demo Payment</div>
+                <div class="pay-method-sub">Simulation only. No actual money will be transferred.</div>
               </div>
             </div>
             <span style="color:var(--primary); font-weight:800; font-size:16px;">✓</span>
           </div>
-
-          <div class="pay-method-option" data-method="CARD" onclick="selectPayOption(this)">
-            <div class="pay-method-left">
-              <div class="pay-method-icon" style="color:#6366F1;">💳</div>
-              <div>
-                <div class="pay-method-name">Credit / Debit Card</div>
-                <div class="pay-method-sub">Visa, Mastercard, RuPay contactless</div>
-              </div>
-            </div>
-            <span style="color:var(--text-subtle);">›</span>
-          </div>
-
-          <div class="pay-method-option" data-method="NETBANKING" onclick="selectPayOption(this)">
-            <div class="pay-method-left">
-              <div class="pay-method-icon" style="color:#10B981;">🏦</div>
-              <div>
-                <div class="pay-method-name">Net Banking</div>
-                <div class="pay-method-sub">HDFC, SBI, ICICI, Axis Bank</div>
-              </div>
-            </div>
-            <span style="color:var(--text-subtle);">›</span>
-          </div>
         </div>
 
+        <div id="paymentModalError" style="display:none; color:#B91C1C; background:#FEF2F2; border:1px solid #FECACA; border-radius:10px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
+
         <button id="btnConfirmPayAction" class="btn-orange-cta" onclick="processCustomerCheckout()">
-          Place Demo Order · <span id="modalPayTotalAmount">₹0</span> →
+          Pay Now (Demo) · <span id="modalPayTotalAmount">₹0</span> →
         </button>
       </div>
     </div>
@@ -4627,7 +4716,7 @@
       <div class="modal-sheet" onclick="event.stopPropagation()">
         <div class="modal-drag-handle"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="font-size:17px; font-weight:800; color:var(--text-main);">🧾 Tax Invoice & Receipt</div>
+          <div style="font-size:17px; font-weight:800; color:var(--text-main);">🧾 Demo Payment Receipt</div>
           <button onclick="closeReceiptModal()" style="font-size:20px; color:var(--text-muted); padding:4px;"
             aria-label="Close Receipt Modal">✕</button>
         </div>
@@ -4649,6 +4738,18 @@
             <span>Assigned Lane:</span>
             <b id="receiptCounterName">-</b>
           </div>
+          <div class="receipt-row">
+            <span>Payment Ref:</span>
+            <b id="receiptPaymentRef" style="font-family:var(--font-mono);">-</b>
+          </div>
+          <div class="receipt-row">
+            <span>Payment Mode:</span>
+            <b id="receiptPaymentMode">DEMO</b>
+          </div>
+          <div class="receipt-row">
+            <span>Payment Status:</span>
+            <b id="receiptPaymentStatus">-</b>
+          </div>
           <div style="border-top:1px dashed #CBD5E1; margin:8px 0;"></div>
           <div id="receiptItemsList"></div>
           <div style="border-top:1px dashed #CBD5E1; margin:8px 0;"></div>
@@ -4661,7 +4762,7 @@
             <span id="receiptDiscount">-₹0.00</span>
           </div>
           <div class="receipt-row">
-            <span>CGST + SGST (5%):</span>
+            <span>Demo Tax (5% Simulated):</span>
             <span id="receiptTaxes">₹0.00</span>
           </div>
           <div class="receipt-row"
@@ -4834,6 +4935,7 @@
       // Auth
       authToken: localStorage.getItem('SHOPFAST_CUSTOMER_TOKEN') || null,
       user: null,
+      session: null,
       env: 'production',
       catalog: [],
 
@@ -4863,7 +4965,8 @@
       completedOrder: null,  // full order object from backend
 
       // Payment
-      selectedPaymentMethod: 'UPI',
+      selectedPaymentMethod: 'DEMO',
+      pendingPaymentOrder: null,
     };
 
     localStorage.setItem('SHOPFAST_CART_ID', state.cartId);
@@ -4914,6 +5017,7 @@
 
     function setCartFromServer(res) {
       if (!res) return;
+      _cartStateGen += 1;
       state.cart = {};
       if (Array.isArray(res.items)) {
         res.items.forEach(item => {
@@ -4925,6 +5029,7 @@
             price: Number(item.unit_price) || 0,
             icon: item.icon || '📦',
             qty: Number(item.quantity) || 0,
+            total_price: item.total_price != null ? Number(item.total_price) : null,
             stock_qty: (item.stock_qty !== undefined && item.stock_qty !== null) ? item.stock_qty : 99
           };
         });
@@ -4959,6 +5064,9 @@
       }
     }
 
+    let lastScannerFeedbackAt = 0;
+    let lastScannerFeedbackKind = '';
+
     function setScannerFeedback(kind, text, showSearch = false) {
       const card = document.getElementById('scannerFeedbackCard');
       const txt = document.getElementById('scannerFeedbackText');
@@ -4967,10 +5075,14 @@
       if (!text) {
         card.className = 'scanner-feedback-card';
         txt.textContent = '';
+        lastScannerFeedbackKind = '';
+        lastScannerFeedbackAt = 0;
         return;
       }
       card.className = `scanner-feedback-card show ${kind}`;
       txt.textContent = text;
+      lastScannerFeedbackKind = kind;
+      lastScannerFeedbackAt = Date.now();
       if (btn) btn.style.display = showSearch ? 'inline' : 'none';
     }
 
@@ -5046,6 +5158,7 @@
       state.authToken = null;
       state.user = null;
       state.completedOrder = null;
+      state.pendingPaymentOrder = null;
       localStorage.removeItem('SHOPFAST_CUSTOMER_TOKEN');
       sessionStorage.removeItem('SHOPFAST_ACTIVE_ORDER');
       sessionStorage.removeItem('SHOPFAST_ACTIVE_ORDER_NUM');
@@ -5074,7 +5187,7 @@
       if (!state.user || isGuestUser(state.user)) {
         showAuthScreen(false);
       } else {
-        openDrawer();
+        openAccount();
       }
     }
 
@@ -5138,9 +5251,12 @@
       btn.textContent = 'Logging in...';
 
       try {
+        const guestTokenToLink = (state.user && isGuestUser(state.user) && state.authToken) ? state.authToken : undefined;
+        const bodyObj = { username, pin, portal: 'customer' };
+        if (guestTokenToLink) bodyObj.guest_token = guestTokenToLink;
         const res = await apiFetch('/api/v1/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ username, pin, portal: 'customer' })
+          body: JSON.stringify(bodyObj)
         });
 
         if (res.role !== 'customer') {
@@ -5149,7 +5265,7 @@
         }
 
         persistAuth(res.token, res);
-        onAuthSuccess(res);
+        await onAuthSuccess(res);
       } catch (e) {
         if (e.status === 403) {
           showAuthError('loginError', 'This is a staff or administrator account. Please use the appropriate staff or admin portal.');
@@ -5166,6 +5282,8 @@
       const btn = document.getElementById('registerSubmitBtn');
       const display_name = document.getElementById('regDisplayName').value.trim();
       const username = document.getElementById('regUsername').value.trim().toLowerCase();
+      const email = (document.getElementById('regEmail')?.value || '').trim();
+      const phone = (document.getElementById('regPhone')?.value || '').trim();
       const pin = document.getElementById('regPin').value.trim();
       document.getElementById('registerError').style.display = 'none';
 
@@ -5182,13 +5300,18 @@
       btn.textContent = 'Creating account...';
 
       try {
+        const guestTokenToLink = (state.user && isGuestUser(state.user) && state.authToken) ? state.authToken : undefined;
+        const bodyObj = { display_name, username, pin };
+        if (email) bodyObj.email = email;
+        if (phone) bodyObj.phone = phone;
+        if (guestTokenToLink) bodyObj.guest_token = guestTokenToLink;
         const res = await apiFetch('/api/v1/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ display_name, username, pin })
+          body: JSON.stringify(bodyObj)
         });
 
         persistAuth(res.token, res);
-        onAuthSuccess(res);
+        await onAuthSuccess(res);
       } catch (e) {
         showAuthError('registerError', e.message || 'Registration failed. Please try a different username.');
       } finally {
@@ -5197,12 +5320,19 @@
       }
     }
 
-    function onAuthSuccess(user) {
+    async function onAuthSuccess(user) {
       hideAuthScreen();
       updateDrawerUser(user);
+      await syncActiveSession();
+      await rehydrateCart();
       render();
       navigateTo('screen-user-home');
-      showToast(`Welcome, ${user.display_name}! 👋`);
+      const ls = user.guest_link_summary;
+      if (ls && (ls.linked_orders > 0 || ls.linked_sessions > 0 || ls.merged_items > 0)) {
+        showToast(`Welcome, ${user.display_name}! Linked ${ls.linked_orders} order(s) & ${ls.linked_sessions} session(s).`);
+      } else {
+        showToast(`Welcome, ${user.display_name}! 👋`);
+      }
     }
 
     async function doLogout() {
@@ -5221,7 +5351,9 @@
         } catch (_) {}
       }
       state.cart = {};
+      state.session = null;
       state.serverTotals = null;
+      updateHomeSessionBanner();
       clearPendingCheckoutKey();
       closeDrawer();
       try {
@@ -5236,6 +5368,8 @@
         const res = await apiFetch('/api/v1/auth/guest', { method: 'POST' });
         persistAuth(res.token, res);
         updateDrawerUser(res);
+        await syncActiveSession();
+        await rehydrateCart();
         hideAuthScreen();
         render();
         showToast('Welcome, Guest Shopper! Ready to scan.');
@@ -5404,10 +5538,12 @@
         return { items, ...state.serverTotals };
       }
       const count = items.reduce((s, i) => s + i.qty, 0);
-      const subtotal = round2(items.reduce((s, i) => s + (i.price * i.qty), 0));
-      const discount = count > 0 && subtotal > 50 ? 15.0 : 0.0;
-      const taxes = round2(subtotal * 0.05);
-      const grandTotal = Math.max(0, round2(subtotal + taxes - discount));
+      const subtotalPaise = items.reduce((s, i) => s + Math.round(Math.round(Number(i.price) * 100) * i.qty), 0);
+      const subtotal = subtotalPaise / 100;
+      const discount = count > 0 && subtotalPaise > 5000 ? 15.0 : 0.0;
+      const taxesPaise = subtotalPaise > 0 ? Math.round((subtotalPaise * 5) / 100) : 0;
+      const taxes = taxesPaise / 100;
+      const grandTotal = Math.max(0, Math.round(subtotalPaise + taxesPaise - Math.round(discount * 100)) / 100);
       return { items, count, subtotal, discount, taxes, grandTotal };
     }
 
@@ -5421,7 +5557,8 @@
       'screen-regular-checkout': '#regular-checkout',
       'screen-success': '#success',
       'screen-cleared-thanks': '#cleared',
-      'screen-history': '#history'
+      'screen-history': '#history',
+      'screen-account': '#account'
     };
 
     const HASH_TO_SCREEN = {
@@ -5433,7 +5570,8 @@
       '#regular-checkout': 'screen-regular-checkout',
       '#success': 'screen-success',
       '#cleared': 'screen-cleared-thanks',
-      '#history': 'screen-history'
+      '#history': 'screen-history',
+      '#account': 'screen-account'
     };
 
     let isNavHovered = false;
@@ -5645,6 +5783,9 @@
       if (screenId === 'screen-history') {
         loadHistory();
       }
+      if (screenId === 'screen-account') {
+        loadAccountData();
+      }
 
       render();
     }
@@ -5709,14 +5850,30 @@
         const el_counter = document.getElementById('passCounterDigits');
         const el_counterTitle = document.getElementById('passCounterTitle');
         const el_waitTime = document.getElementById('passWaitTime');
+        const el_payRef = document.getElementById('passPaymentRef');
+        const el_payMode = document.getElementById('passPaymentMode');
+        const el_payStatus = document.getElementById('passPaymentStatus');
+        const el_payTime = document.getElementById('passPaymentTime');
+        const el_verifStatus = document.getElementById('passVerifStatus');
 
         if (el_total) el_total.textContent = `${total} PAID (DEMO)`;
         if (el_items) el_items.textContent = `${unitCount} item${unitCount === 1 ? '' : 's'}`;
         if (el_orderNum) el_orderNum.textContent = `#${order.order_number}`;
         if (el_token) el_token.textContent = order.order_number;
-        if (el_counter) el_counter.textContent = order.assigned_counter_number || '03';
-        if (el_counterTitle) el_counterTitle.textContent = `Proceed to Counter ${order.assigned_counter_number || '03'} for verification`;
-        if (el_waitTime) el_waitTime.textContent = '~2-4 min';
+        const cNum = order.assigned_counter_number;
+        const isUnassigned = !cNum || cNum === 'UNASSIGNED';
+        if (el_counter) el_counter.textContent = isUnassigned ? '--' : cNum;
+        if (el_counterTitle) {
+          el_counterTitle.textContent = order.verification_status === 'FLAGGED'
+            ? 'Staff assistance required — please see the cashier at your counter.'
+            : (isUnassigned ? 'Awaiting counter assignment — please ask store staff.' : `Proceed to Counter ${cNum} for verification`);
+        }
+        if (el_waitTime) el_waitTime.textContent = isUnassigned ? 'Pending' : '~2-4 min';
+        if (el_payRef) el_payRef.textContent = order.payment_reference || '--';
+        if (el_payMode) el_payMode.textContent = order.payment_mode || 'DEMO';
+        if (el_payStatus) el_payStatus.textContent = order.payment_status || 'SIMULATED_SUCCESS';
+        if (el_payTime) el_payTime.textContent = order.created_at ? new Date(order.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '--';
+        if (el_verifStatus) el_verifStatus.textContent = formatOrderLifecycle(order);
 
         if (order.is_verified_by_cashier || order.verification_status === 'CLEARED') {
           const descEl = document.getElementById('thanksCounterDesc');
@@ -5773,127 +5930,154 @@
     /* =========================================================================
        8. CART OPERATIONS (backend-authoritative)
        ========================================================================= */
+    let _cartMutationChain = Promise.resolve();
+    let _cartStateGen = 0;
+
+    function _enqueueCartOp(fn) {
+      const run = _cartMutationChain.then(fn, fn);
+      _cartMutationChain = run.catch(() => {});
+      return run;
+    }
+
     async function addProductToCart(product, qtyToAdd = 1) {
-      const barcode = product.barcode || product.id;
-      if (!state.authToken) {
-        const ok = await continueAsGuest();
-        if (!ok) return;
-      }
-      const availableStock = (product.stock_qty !== undefined)
-        ? product.stock_qty
-        : (state.cart[barcode]?.stock_qty !== undefined ? state.cart[barcode].stock_qty : 100);
+      return _enqueueCartOp(async () => {
+        const barcode = product.barcode || product.id;
+        if (!state.authToken) {
+          const ok = await continueAsGuest();
+          if (!ok) return;
+        }
+        const availableStock = (product.stock_qty !== undefined)
+          ? product.stock_qty
+          : (state.cart[barcode]?.stock_qty !== undefined ? state.cart[barcode].stock_qty : 100);
 
-      const currentQty = state.cart[barcode]?.qty || 0;
+        const currentQty = state.cart[barcode]?.qty || 0;
 
-      if (availableStock <= 0) {
-        showToast(`'${product.name}' is out of stock`);
-        setScannerFeedback('warn', `'${product.name}' is out of stock.`, true);
-        playAudioTone('alert');
-        return;
-      }
-      if (currentQty + qtyToAdd > availableStock) {
-        showToast(`Only ${availableStock} units of '${product.name}' in stock`);
-        setScannerFeedback('warn', `Stock limit reached (${availableStock} available) for ${product.name}.`, false);
-        playAudioTone('alert');
-        return;
-      }
-
-      const prevCart = JSON.parse(JSON.stringify(state.cart));
-      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
-
-      try {
-        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items`, {
-          method: 'POST',
-          body: JSON.stringify({ barcode, quantity: qtyToAdd })
-        });
-        clearPendingCheckoutKey();
-        setCartFromServer(res);
-        const item = state.cart[barcode] || product;
-        const itemSubtotal = money(item.price * item.qty);
-        playAudioTone('scan');
-        setScannerFeedback('', '');
-
-        const popup = document.getElementById('addedCartNotification');
-        if (popup) {
-          document.getElementById('popupItemTitle').textContent = item.name;
-          document.getElementById('popupItemPrice').innerHTML = `
-            <span style="font-weight:600;">${escapeHtml(money(item.price))} × ${item.qty}</span>
-            <span style="display:block; font-size:12px; font-weight:800; color:var(--primary); margin-top:2px;">Subtotal: ${escapeHtml(itemSubtotal)}</span>
-          `;
-          document.getElementById('popupItemThumbnailBox').innerHTML = `<div class="product-img-box">${escapeHtml(item.icon || '📦')}</div>`;
-          popup.style.display = 'flex';
-          clearTimeout(state.popupTimer);
-          state.popupTimer = setTimeout(() => { popup.style.display = 'none'; }, 3500);
+        if (availableStock <= 0) {
+          showToast(`'${product.name}' is out of stock`);
+          setScannerFeedback('warn', `'${product.name}' is out of stock.`, true);
+          playAudioTone('alert');
+          return;
+        }
+        if (currentQty + qtyToAdd > availableStock) {
+          showToast(`Only ${availableStock} units of '${product.name}' in stock`);
+          setScannerFeedback('warn', `Stock limit reached (${availableStock} available) for ${product.name}.`, false);
+          playAudioTone('alert');
+          return;
         }
 
-        showToast(`Added ${item.name} (${item.qty} in cart · ${itemSubtotal}) ✓`);
-        render();
-      } catch (err) {
-        state.cart = prevCart;
-        state.serverTotals = prevTotals;
-        render();
-        playAudioTone('alert');
-        setScannerFeedback('error', err.message || 'Could not add item to cart.', false);
-        showToast('Could not add item: ' + (err.message || 'Server error'));
-      }
+        const opGen = _cartStateGen;
+        const prevCart = JSON.parse(JSON.stringify(state.cart));
+        const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
+
+        try {
+          const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items`, {
+            method: 'POST',
+            body: JSON.stringify({ barcode, quantity: qtyToAdd })
+          });
+          clearPendingCheckoutKey();
+          setCartFromServer(res);
+          const item = state.cart[barcode] || product;
+          const itemSubtotal = money(item.total_price != null ? item.total_price : ((Math.round(Number(item.price) * 100) * item.qty) / 100));
+          playAudioTone('scan');
+          // Keep recent unknown-barcode/out-of-stock warnings visible so background camera frames do not wipe them
+          if (!lastScannerFeedbackKind || (Date.now() - lastScannerFeedbackAt) > 4000) {
+            setScannerFeedback('', '');
+          }
+
+          const popup = document.getElementById('addedCartNotification');
+          if (popup) {
+            document.getElementById('popupItemTitle').textContent = item.name;
+            document.getElementById('popupItemPrice').innerHTML = `
+              <span style="font-weight:600;">${escapeHtml(money(item.price))} × ${item.qty}</span>
+              <span style="display:block; font-size:12px; font-weight:800; color:var(--primary); margin-top:2px;">Subtotal: ${escapeHtml(itemSubtotal)}</span>
+            `;
+            document.getElementById('popupItemThumbnailBox').innerHTML = `<div class="product-img-box">${escapeHtml(item.icon || '📦')}</div>`;
+            popup.style.display = 'flex';
+            clearTimeout(state.popupTimer);
+            state.popupTimer = setTimeout(() => { popup.style.display = 'none'; }, 3500);
+          }
+
+          showToast(`Added ${item.name} (${item.qty} in cart · ${itemSubtotal}) ✓`);
+          render();
+        } catch (err) {
+          if (opGen === _cartStateGen) {
+            state.cart = prevCart;
+            state.serverTotals = prevTotals;
+            render();
+          }
+          playAudioTone('alert');
+          setScannerFeedback('error', err.message || 'Could not add item to cart.', false);
+          showToast('Could not add item: ' + (err.message || 'Server error'));
+        }
+      });
     }
 
     async function changeItemQuantity(barcode, delta) {
-      if (!state.cart[barcode]) return;
-      const item = state.cart[barcode];
-      const newQty = item.qty + delta;
+      return _enqueueCartOp(async () => {
+        if (!state.cart[barcode]) return;
+        const item = state.cart[barcode];
+        const newQty = item.qty + delta;
 
-      if (delta > 0 && item.stock_qty !== undefined && newQty > item.stock_qty) {
-        showToast(`Only ${item.stock_qty} in stock for ${item.name}`);
-        playAudioTone('alert');
-        return;
-      }
-
-      const prevCart = JSON.parse(JSON.stringify(state.cart));
-      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
-      const removedSnapshot = newQty <= 0 ? { ...item } : null;
-
-      try {
-        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ quantity: newQty })
-        });
-        clearPendingCheckoutKey();
-        setCartFromServer(res);
-        if (removedSnapshot) {
-          state.lastRemovedItem = removedSnapshot;
-          showToast(`${removedSnapshot.name} removed`, true);
-        } else {
-          playAudioTone('scan');
+        if (delta > 0 && item.stock_qty !== undefined && newQty > item.stock_qty) {
+          showToast(`Only ${item.stock_qty} in stock for ${item.name}`);
+          playAudioTone('alert');
+          return;
         }
-        render();
-      } catch (err) {
-        state.cart = prevCart;
-        state.serverTotals = prevTotals;
-        render();
-        playAudioTone('alert');
-        showToast('Could not update quantity: ' + (err.message || 'Server error'));
-      }
+
+        const opGen = _cartStateGen;
+        const prevCart = JSON.parse(JSON.stringify(state.cart));
+        const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
+        const removedSnapshot = newQty <= 0 ? { ...item } : null;
+
+        try {
+          const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ quantity: newQty })
+          });
+          clearPendingCheckoutKey();
+          setCartFromServer(res);
+          if (removedSnapshot) {
+            state.lastRemovedItem = removedSnapshot;
+            showToast(`${removedSnapshot.name} removed`, true);
+          } else {
+            playAudioTone('scan');
+          }
+          render();
+        } catch (err) {
+          if (opGen === _cartStateGen) {
+            state.cart = prevCart;
+            state.serverTotals = prevTotals;
+            render();
+          }
+          playAudioTone('alert');
+          showToast('Could not update quantity: ' + (err.message || 'Server error'));
+        }
+      });
     }
 
     async function deleteCartItem(barcode) {
-      if (!state.cart[barcode]) return;
-      const prevCart = JSON.parse(JSON.stringify(state.cart));
-      const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
-      const removedSnapshot = { ...state.cart[barcode] };
-      try {
-        const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, { method: 'DELETE' });
-        clearPendingCheckoutKey();
-        setCartFromServer(res);
-        state.lastRemovedItem = removedSnapshot;
-        showToast(`${removedSnapshot.name} removed`, true);
-        render();
-      } catch (err) {
-        state.cart = prevCart;
-        state.serverTotals = prevTotals;
-        render();
-        showToast('Could not remove item: ' + (err.message || 'Server error'));
-      }
+      return _enqueueCartOp(async () => {
+        if (!state.cart[barcode]) return;
+        const opGen = _cartStateGen;
+        const prevCart = JSON.parse(JSON.stringify(state.cart));
+        const prevTotals = state.serverTotals ? { ...state.serverTotals } : null;
+        const removedSnapshot = { ...state.cart[barcode] };
+        try {
+          const res = await apiFetch(`/api/v1/carts/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(barcode)}`, { method: 'DELETE' });
+          clearPendingCheckoutKey();
+          setCartFromServer(res);
+          state.lastRemovedItem = removedSnapshot;
+          showToast(`${removedSnapshot.name} removed`, true);
+          render();
+        } catch (err) {
+          if (opGen === _cartStateGen) {
+            state.cart = prevCart;
+            state.serverTotals = prevTotals;
+            render();
+          }
+          showToast('Could not remove item: ' + (err.message || 'Server error'));
+        }
+      });
     }
 
     function undoLastCartAction() {
@@ -5939,7 +6123,54 @@
             } else if (msg.event === 'VERIFICATION_PROGRESS') {
               const title = document.getElementById('passCounterTitle');
               if (title) title.textContent = `Verifying items: ${msg.data.items_verified} / ${msg.data.items_expected} matched`;
-            } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_VERIFIED') {
+            } else if (msg.event === 'PAYMENT_SUCCEEDED' || msg.event === 'ORDER_PAYMENT_UPDATED') {
+              if (state.completedOrder) {
+                if (msg.data.payment_status) state.completedOrder.payment_status = msg.data.payment_status;
+                if (msg.data.payment_reference) state.completedOrder.payment_reference = msg.data.payment_reference;
+                if (msg.data.payment_mode) state.completedOrder.payment_mode = msg.data.payment_mode;
+                sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(state.completedOrder));
+                const ps = document.getElementById('passPaymentStatus');
+                if (ps && msg.data.payment_status) ps.textContent = msg.data.payment_status;
+              }
+            } else if (msg.event === 'COUNTER_ASSIGNED' || msg.event === 'ORDER_ASSIGNED' || msg.event === 'ORDER_REASSIGNED' || msg.event === 'ORDER_UNASSIGNED') {
+              const cn = msg.event === 'ORDER_UNASSIGNED' ? 'UNASSIGNED' : msg.data.assigned_counter_number;
+              if (state.completedOrder && cn) {
+                state.completedOrder.assigned_counter_number = cn;
+                sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(state.completedOrder));
+                const cd = document.getElementById('passCounterDigits');
+                const ct = document.getElementById('passCounterTitle');
+                if (cd) cd.textContent = cn === 'UNASSIGNED' ? '--' : cn;
+                if (ct) ct.textContent = cn === 'UNASSIGNED'
+                  ? 'Waiting for an available counter — please stay nearby.'
+                  : (msg.event === 'ORDER_REASSIGNED' ? `Updated: proceed to Counter ${cn} for verification` : `Proceed to Counter ${cn} for verification`);
+                if (msg.event === 'ORDER_REASSIGNED') showToast(`Order reassigned to Counter ${cn}`);
+              }
+            } else if (msg.event === 'ORDER_ACCEPTED') {
+              const ct = document.getElementById('passCounterTitle');
+              if (ct) ct.textContent = `Accepted by Counter ${msg.data.counter_number} — waiting to scan items`;
+            } else if (msg.event === 'ORDER_FLAGGED') {
+              if (state.completedOrder) {
+                state.completedOrder.verification_status = 'FLAGGED';
+                sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(state.completedOrder));
+                const vs = document.getElementById('passVerifStatus');
+                const ct = document.getElementById('passCounterTitle');
+                if (vs) vs.textContent = 'FLAGGED';
+                if (ct) ct.textContent = 'Staff assistance required — please see the cashier at your counter.';
+                showToast('Staff assistance required for your order.');
+              }
+            } else if (msg.event === 'DISCREPANCY_RESOLVED') {
+              if (state.completedOrder) {
+                state.completedOrder.verification_status = msg.data?.verification_status || 'IN_PROGRESS';
+                sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(state.completedOrder));
+                const vs = document.getElementById('passVerifStatus');
+                const ct = document.getElementById('passCounterTitle');
+                if (vs) vs.textContent = formatOrderLifecycle(state.completedOrder);
+                if (ct && state.completedOrder.verification_status !== 'FLAGGED') {
+                  ct.textContent = `Verification resumed at Counter ${state.completedOrder.assigned_counter_number || '--'}`;
+                }
+                showToast('Issue resolved — staff verification resumed.');
+              }
+            } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_CLEARED' || msg.event === 'ORDER_VERIFIED') {
               showCustomerClearedThanks({
                 ...state.completedOrder,
                 is_verified_by_cashier: true,
@@ -6056,8 +6287,13 @@
       showToast('Cart reset. Ready for new trip.');
       render();
       try {
+        await apiFetch('/api/v1/customer/sessions/abandon', { method: 'POST' });
+      } catch (_) {}
+      try {
         await apiFetch(`/api/v1/carts/${encodeURIComponent(oldCartId)}`, { method: 'DELETE' });
       } catch (_) {}
+      await syncActiveSession();
+      render();
     }
 
     /* =========================================================================
@@ -6614,7 +6850,7 @@
       } catch (e) {
         if (e.status === 404 || (e.message && e.message.includes('404'))) {
           showToast(`Unknown barcode: ${code}`);
-          setScannerFeedback('warn', `Barcode "${code}" was not found in this store catalog.`, true);
+          setScannerFeedback('warn', `Barcode "${code}" was not found in this store catalog. Try again or search by product name.`, true);
           playAudioTone('alert');
           if (statusLabel) statusLabel.textContent = `Unknown barcode: ${code}`;
         } else {
@@ -6659,11 +6895,32 @@
        ========================================================================= */
     async function openPaymentSheet() {
       const t = calculateTotals();
-      if (t.count === 0) { showToast('Your cart is empty'); return; }
+      if (t.count === 0 && !state.pendingPaymentOrder) { showToast('Your cart is empty'); return; }
       if (!state.authToken) {
         const ok = await continueAsGuest();
         if (!ok) return;
       }
+      const errEl = document.getElementById('paymentModalError');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+      const srcItems = state.pendingPaymentOrder ? state.pendingPaymentOrder.items : t.items;
+      const itemsEl = document.getElementById('paymentSummaryItems');
+      if (itemsEl) {
+        itemsEl.innerHTML = (srcItems || []).map(i => {
+          const name = i.product_name || i.name;
+          const qty = Number(i.quantity ?? i.qty ?? 1);
+          const lineTotal = i.total_price != null ? i.total_price : ((Math.round(Number(i.unit_price ?? i.price) * 100) * qty) / 100);
+          return `<div style="display:flex; justify-content:space-between; gap:8px;"><span>${qty}× ${escapeHtml(name)}</span><span style="font-family:var(--font-mono); font-weight:700;">${escapeHtml(money(lineTotal))}</span></div>`;
+        }).join('');
+      }
+      const sub = state.pendingPaymentOrder ? state.pendingPaymentOrder.subtotal : t.subtotal;
+      const disc = state.pendingPaymentOrder ? state.pendingPaymentOrder.discount_amount : t.discount;
+      const tax = state.pendingPaymentOrder ? state.pendingPaymentOrder.tax_amount : t.taxes;
+      const grand = state.pendingPaymentOrder ? state.pendingPaymentOrder.total_amount : t.grandTotal;
+      document.getElementById('paySumSubtotal').textContent = money(sub);
+      document.getElementById('paySumDiscount').textContent = `-${money(disc)}`;
+      document.getElementById('paySumTaxes').textContent = money(tax);
+      document.getElementById('paySumTotal').textContent = money(grand);
+      document.getElementById('modalPayTotalAmount').textContent = money(grand);
       document.getElementById('paymentModalOverlay').style.display = 'flex';
     }
 
@@ -6693,47 +6950,78 @@
       }
       if (state.isProcessingCheckout) return;
       const t = calculateTotals();
-      if (t.count === 0) { showToast('Your cart is empty'); return; }
+      if (t.count === 0 && !state.pendingPaymentOrder) { showToast('Your cart is empty'); return; }
 
       const btn = document.getElementById('btnConfirmPayAction');
+      const errEl = document.getElementById('paymentModalError');
       if (btn.disabled) return;
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       state.isProcessingCheckout = true;
       btn.disabled = true;
-      btn.innerHTML = '⚡ Placing Demo Order & Assigning Counter...';
+      btn.innerHTML = '⏳ Processing Demo Payment...';
 
       const idempKey = getOrCreateCheckoutKey();
 
       try {
         const oldCartId = state.cartId;
-        const order = await apiFetch('/api/v1/orders', {
+        // Step 1: Create or reuse pending order (server computes price, stock, and counter assignment).
+        let pendingOrder = state.pendingPaymentOrder;
+        if (!pendingOrder) {
+          pendingOrder = await apiFetch('/api/v1/orders', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + state.authToken,
+              'X-Idempotency-Key': idempKey
+            },
+            body: JSON.stringify({
+              cart_id: oldCartId,
+              payment_method: 'DEMO',
+              defer_payment: true,
+              idempotency_key: idempKey,
+              items: t.items.map(i => ({
+                product_barcode: i.barcode || i.id,
+                product_name: i.name,
+                unit_price: i.price,   // backend re-validates authoritative DB price
+                quantity: i.qty
+              }))
+            })
+          });
+          state.pendingPaymentOrder = pendingOrder;
+        }
+
+        // Step 2: Confirm simulated payment on backend; only show success after backend confirms.
+        const payResp = await apiFetch(`/api/v1/orders/${encodeURIComponent(pendingOrder.order_number)}/pay`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + state.authToken,
-            'X-Idempotency-Key': idempKey
+            'X-Idempotency-Key': `pay_${idempKey}`.slice(0, 64)
           },
           body: JSON.stringify({
-            cart_id: oldCartId,
-            payment_method: state.selectedPaymentMethod,
-            idempotency_key: idempKey,
-            items: t.items.map(i => ({
-              product_barcode: i.barcode || i.id,
-              product_name: i.name,
-              unit_price: i.price,   // backend re-validates authoritative DB price
-              quantity: i.qty
-            }))
+            payment_method: 'DEMO',
+            idempotency_key: `pay_${idempKey}`.slice(0, 64)
           })
         });
+        if (!payResp || !payResp.payment || payResp.payment.payment_status !== 'SIMULATED_SUCCESS' || !payResp.order) {
+          throw new Error('Payment was not confirmed by server.');
+        }
+
+        const order = payResp.order;
+        const payment = payResp.payment;
+        order.payment_reference = payment.payment_reference;
+        order.payment_mode = payment.payment_mode;
+        order.payment_status = payment.payment_status;
 
         clearPendingCheckoutKey();
+        state.pendingPaymentOrder = null;
         state.completedOrder = order;
         sessionStorage.setItem('SHOPFAST_ACTIVE_ORDER', JSON.stringify(order));
 
         // Clear local cart (backend atomically marks oldCartId COMPLETED)
         state.cart = {};
         state.serverTotals = null;
-        state.cartId = generateCartId();
-        localStorage.setItem('SHOPFAST_CART_ID', state.cartId);
+        await syncActiveSession();
 
         // Render custom linear barcode for counter handheld laser guns
         renderCustomerBarcode(order.order_number);
@@ -6758,14 +7046,30 @@
         const el_counter = document.getElementById('passCounterDigits');
         const el_counterTitle = document.getElementById('passCounterTitle');
         const el_waitTime = document.getElementById('passWaitTime');
+        const el_payRef = document.getElementById('passPaymentRef');
+        const el_payMode = document.getElementById('passPaymentMode');
+        const el_payStatus = document.getElementById('passPaymentStatus');
+        const el_payTime = document.getElementById('passPaymentTime');
+        const el_verifStatus = document.getElementById('passVerifStatus');
 
         if (el_total) el_total.textContent = `${total} PAID (DEMO)`;
         if (el_items) el_items.textContent = `${unitCount} item${unitCount === 1 ? '' : 's'}`;
         if (el_orderNum) el_orderNum.textContent = `#${order.order_number}`;
         if (el_token) el_token.textContent = order.order_number;
-        if (el_counter) el_counter.textContent = order.assigned_counter_number || '03';
-        if (el_counterTitle) el_counterTitle.textContent = `Proceed to Counter ${order.assigned_counter_number || '03'} for verification`;
-        if (el_waitTime) el_waitTime.textContent = '~2-4 min';
+        const cNum = order.assigned_counter_number;
+        const isUnassigned = !cNum || cNum === 'UNASSIGNED';
+        if (el_counter) el_counter.textContent = isUnassigned ? '--' : cNum;
+        if (el_counterTitle) {
+          el_counterTitle.textContent = order.verification_status === 'FLAGGED'
+            ? 'Staff assistance required — please see the cashier at your counter.'
+            : (isUnassigned ? 'Awaiting counter assignment — please ask store staff.' : `Proceed to Counter ${cNum} for verification`);
+        }
+        if (el_waitTime) el_waitTime.textContent = isUnassigned ? 'Pending' : '~2-4 min';
+        if (el_payRef) el_payRef.textContent = payment.payment_reference || '--';
+        if (el_payMode) el_payMode.textContent = payment.payment_mode || 'DEMO';
+        if (el_payStatus) el_payStatus.textContent = payment.payment_status || 'SIMULATED_SUCCESS';
+        if (el_payTime) el_payTime.textContent = new Date(payment.created_at || order.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        if (el_verifStatus) el_verifStatus.textContent = formatOrderLifecycle(order);
 
         playAudioTone('success');
         if (window.confetti) {
@@ -6777,12 +7081,23 @@
         startOrderClearPolling(order.order_number);
 
       } catch (e) {
-        showToast(`Checkout failed: ${e.message}`);
+        const nonRetryable = e && [400, 404, 409].includes(Number(e.status));
+        if (nonRetryable) {
+          state.pendingPaymentOrder = null;
+          clearPendingCheckoutKey();
+        }
+        if (errEl) {
+          errEl.textContent = nonRetryable
+            ? `Demo payment could not be completed (${e.message}). Please retry.`
+            : `Demo payment failed: ${e.message}. Please retry.`;
+          errEl.style.display = 'block';
+        }
+        showToast(`Payment failed: ${e.message}`);
       } finally {
         state.isProcessingCheckout = false;
         btn.disabled = false;
-        const latest = calculateTotals();
-        btn.innerHTML = `Place Demo Order · <span id="modalPayTotalAmount">${money(latest.grandTotal)}</span> →`;
+        const latestAmt = state.pendingPaymentOrder ? state.pendingPaymentOrder.total_amount : calculateTotals().grandTotal;
+        btn.innerHTML = `Pay Now (Demo) · <span id="modalPayTotalAmount">${money(latestAmt)}</span> →`;
       }
     }
 
@@ -6916,19 +7231,21 @@
           const time = new Date(o.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
           const isCleared = o.verification_status === 'CLEARED' || o.is_verified_by_cashier;
           const statusClass = isCleared ? 'cleared' : (o.verification_status === 'FLAGGED' ? 'flagged' : 'pending');
-          const statusLabel = isCleared ? '✓ Cleared' : (o.verification_status === 'FLAGGED' ? '⚠ Flagged' : 'Pending Verification');
+          const statusLabel = isCleared ? '✓ Cleared' : (o.verification_status === 'FLAGGED' ? '⚠ Staff assistance required' : formatOrderLifecycle(o));
+          const cNum = (!o.assigned_counter_number || o.assigned_counter_number === 'UNASSIGNED') ? 'Awaiting assignment' : `Counter ${escapeHtml(o.assigned_counter_number)}`;
 
           return `
             <div class="history-order-card" onclick="openOrderDetail('${escapeHtml(o.order_number)}')">
               <div class="history-order-top">
                 <div class="history-order-num">#${escapeHtml(o.order_number)}</div>
-                <span class="history-status-badge ${statusClass}">${statusLabel}</span>
+                <span class="history-status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>
               </div>
               <div class="history-order-meta">
                 <span>📅 ${date} • ${time}</span>
                 <span>🛒 ${totalItemUnits(o.items)} item${totalItemUnits(o.items) === 1 ? '' : 's'}</span>
-                <span>💳 ${escapeHtml(money(o.total_amount))} (${escapeHtml(o.payment_method)})</span>
-                <span>🖥️ Counter ${escapeHtml(o.assigned_counter_number)}</span>
+                <span>💳 ${escapeHtml(money(o.total_amount))} (${escapeHtml(o.payment_mode || 'DEMO')} · ${escapeHtml(o.payment_status)})</span>
+                ${o.payment_reference ? `<span style="font-family:var(--font-mono); font-size:11px;">Ref: ${escapeHtml(o.payment_reference)}</span>` : ''}
+                <span>🖥️ ${cNum}</span>
               </div>
             </div>
           `;
@@ -6960,11 +7277,12 @@
           <div style="background:white;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
             <div style="padding:16px;border-bottom:1px solid #F1F5F9;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:17px;font-weight:800;font-family:var(--font-mono);color:var(--primary);">#${order.order_number}</span>
-                <span class="history-status-badge ${statusClass}">${statusLabel}</span>
+                <span style="font-size:17px;font-weight:800;font-family:var(--font-mono);color:var(--primary);">#${escapeHtml(order.order_number)}</span>
+                <span class="history-status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>
               </div>
               <div style="font-size:12.5px;color:#64748B;">
-                📅 ${date} &nbsp;·&nbsp; 💳 ${order.payment_method} &nbsp;·&nbsp; 🖥️ Counter ${order.assigned_counter_number}
+                📅 ${date} &nbsp;·&nbsp; 🧪 ${escapeHtml(order.payment_mode || 'DEMO')} (${escapeHtml(order.payment_status)}) &nbsp;·&nbsp; 🖥️ Counter ${escapeHtml(order.assigned_counter_number)}
+                ${order.payment_reference ? `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11.5px;color:#334155;">Payment Ref: <b>${escapeHtml(order.payment_reference)}</b></div>` : ''}
               </div>
             </div>
 
@@ -6972,6 +7290,11 @@
               <div style="padding:14px;text-align:center;background:#ECFDF5;border-bottom:1px solid #BBF7D0;">
                 <div style="font-size:13px;font-weight:800;color:#15803D;letter-spacing:0.04em;">✓ VERIFIED & CLEARED FOR EXIT</div>
                 <div style="font-size:12px;color:#166534;margin-top:4px;">Cashier counter ${escapeHtml(order.assigned_counter_number)} verified all items. Thank you for shopping!</div>
+              </div>
+            ` : order.verification_status === 'FLAGGED' ? `
+              <div style="padding:14px;text-align:center;background:#FEF2F2;border-bottom:1px solid #FECACA;">
+                <div style="font-size:13px;font-weight:800;color:#B91C1C;letter-spacing:0.04em;">⚠ STAFF ASSISTANCE REQUIRED</div>
+                <div style="font-size:12px;color:#991B1B;margin-top:4px;">A discrepancy was flagged during verification. Please see staff at Counter ${escapeHtml(order.assigned_counter_number || '--')}.</div>
               </div>
             ` : `
               <div style="padding:16px;text-align:center;border-bottom:1px solid #F1F5F9;">
@@ -7007,7 +7330,7 @@
         document.getElementById('orderDetailContent').innerHTML = `
           <div class="error-state-box">
             <span class="error-icon">⚠️</span>
-            <div class="error-msg">${e.message}</div>
+            <div class="error-msg">${escapeHtml(e.message || 'Could not load order')}</div>
             <button class="btn-orange-cta" style="width:auto;padding:10px 20px;" onclick="closeOrderDetail()">Back to History</button>
           </div>`;
       }
@@ -7016,6 +7339,184 @@
     function closeOrderDetail() {
       document.getElementById('orderDetailView').style.display = 'none';
       document.getElementById('historyListContainer').style.display = 'flex';
+    }
+
+    /* =========================================================================
+       11B. SHOPPING SESSION SYNC & MY ACCOUNT DASHBOARD (Stage 3)
+       ========================================================================= */
+    function formatOrderLifecycle(o) {
+      if (!o) return 'Unknown';
+      const pay = String(o.payment_status || '').toUpperCase();
+      const ver = String(o.verification_status || '').toUpperCase();
+      const cNum = o.assigned_counter_number;
+      if (pay === 'PENDING') return 'Payment pending';
+      if (ver === 'CANCELLED') return 'Order cancelled';
+      if (ver === 'CLEARED' || o.is_verified_by_cashier) return 'Order cleared';
+      if (ver === 'FLAGGED') return 'Staff assistance required';
+      if (ver === 'IN_PROGRESS') return 'Staff verification in progress';
+      if (!cNum || cNum === 'UNASSIGNED') return 'Demo payment successful · Waiting for counter assignment';
+      return `Counter ${cNum} assigned`;
+    }
+
+    function updateHomeSessionBanner() {
+      const pill = document.getElementById('homeSessionStatusPill');
+      const txt = document.getElementById('homeSessionStatusText');
+      if (!pill || !txt) return;
+      if (!state.session || !state.authToken) {
+        pill.style.display = 'none';
+        return;
+      }
+      pill.style.display = 'flex';
+      const itemLabel = state.session.cart_item_count > 0 ? ` · ${state.session.cart_item_count} item(s)` : '';
+      txt.textContent = `Session ${state.session.session_code} · ${state.session.status}${itemLabel}`;
+    }
+
+    async function syncActiveSession() {
+      if (!state.authToken || !state.user || state.user.role !== 'customer') return null;
+      try {
+        const pref = state.cartId ? `?preferred_cart_id=${encodeURIComponent(state.cartId)}` : '';
+        const sess = await apiFetch(`/api/v1/customer/sessions/current${pref}`);
+        if (sess) {
+          state.session = sess;
+          if (sess.cart_id && sess.cart_id !== state.cartId) {
+            state.cartId = sess.cart_id;
+            localStorage.setItem('SHOPFAST_CART_ID', sess.cart_id);
+          }
+          updateHomeSessionBanner();
+          return sess;
+        }
+      } catch (err) {
+        console.warn('Session sync warning:', err);
+      }
+      return null;
+    }
+
+    function openAccount() {
+      if (!state.authToken) { showAuthScreen(false); return; }
+      navigateTo('screen-account');
+    }
+
+    async function loadAccountData() {
+      if (!state.authToken) { showAuthScreen(false); return; }
+      const loadEl = document.getElementById('accountLoadingState');
+      if (loadEl) loadEl.style.display = 'block';
+      try {
+        const [profile, sessions, payments] = await Promise.all([
+          apiFetch('/api/v1/customer/profile'),
+          apiFetch('/api/v1/customer/sessions'),
+          apiFetch('/api/v1/customer/payments'),
+        ]);
+        const isGuest = Boolean(profile.is_guest);
+        document.getElementById('accountGuestBanner').style.display = isGuest ? 'block' : 'none';
+        document.getElementById('accountEditCard').style.display = isGuest ? 'none' : 'block';
+        document.getElementById('acctDisplayName').textContent = profile.display_name || profile.username;
+        document.getElementById('acctUsernameMeta').textContent = `@${profile.username}`;
+        const contactParts = [];
+        if (profile.email) contactParts.push(`✉️ ${profile.email}`);
+        if (profile.phone) contactParts.push(`📞 ${profile.phone}`);
+        document.getElementById('acctContactMeta').textContent = contactParts.join('  ·  ') || (isGuest ? 'Temporary guest identity' : 'Add email or phone below');
+        const badge = document.getElementById('acctTypeBadge');
+        badge.textContent = isGuest ? 'Guest' : 'Registered';
+        badge.className = `history-status-badge ${isGuest ? 'pending' : 'cleared'}`;
+        document.getElementById('acctOrdersCount').textContent = profile.total_orders;
+        document.getElementById('acctSessionsCount').textContent = profile.total_sessions;
+        document.getElementById('acctDemoSpend').textContent = money(profile.total_demo_spend || 0);
+        const created = profile.created_at ? new Date(profile.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+        const active = profile.last_seen_at ? new Date(profile.last_seen_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+        document.getElementById('acctDatesMeta').textContent = `Member since: ${created}  ·  Last active: ${active}`;
+
+        if (!isGuest) {
+          document.getElementById('acctEditDisplayName').value = profile.display_name || '';
+          document.getElementById('acctEditEmail').value = profile.email || '';
+          document.getElementById('acctEditPhone').value = profile.phone || '';
+        }
+
+        const hasActive = Array.isArray(sessions) && sessions.some(s => (s.status === 'ACTIVE' || s.status === 'CHECKOUT') && (!s.order_payment_status || s.order_payment_status === 'PENDING'));
+        const abandonBtn = document.getElementById('acctAbandonBtn');
+        if (abandonBtn) abandonBtn.style.display = hasActive ? 'inline-block' : 'none';
+
+        const sessList = document.getElementById('acctSessionsList');
+        if (!sessions || sessions.length === 0) {
+          sessList.innerHTML = '<span>No shopping sessions yet.</span>';
+        } else {
+          sessList.innerHTML = sessions.map(s => {
+            const st = new Date(s.started_at).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
+            const cls = s.status === 'COMPLETED' ? 'cleared' : (s.status === 'ABANDONED' || s.status === 'EXPIRED' ? 'flagged' : 'pending');
+            const ordTag = s.order_number ? ` · Order #${escapeHtml(s.order_number)}` : '';
+            const cartTag = s.cart_item_count > 0 ? ` · ${s.cart_item_count} item(s)` : '';
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px;">
+              <div>
+                <div style="font-family:var(--font-mono); font-weight:700; color:var(--text-main); font-size:12px;">${escapeHtml(s.session_code)}${ordTag}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${st}${cartTag}</div>
+              </div>
+              <span class="history-status-badge ${cls}">${escapeHtml(s.status)}</span>
+            </div>`;
+          }).join('');
+        }
+
+        const payList = document.getElementById('acctPaymentsList');
+        if (!payments || payments.length === 0) {
+          payList.innerHTML = '<span>No demo payments yet.</span>';
+        } else {
+          payList.innerHTML = payments.map(p => {
+            const dt = new Date(p.created_at).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px;">
+              <div>
+                <div style="font-family:var(--font-mono); font-weight:700; color:var(--text-main); font-size:12px;">${escapeHtml(p.payment_reference)} · #${escapeHtml(p.order_number)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${dt} · ${escapeHtml(p.payment_mode)} (${escapeHtml(p.payment_status)})</div>
+              </div>
+              <strong style="font-family:var(--font-mono); color:var(--primary);">${escapeHtml(money(p.amount))}</strong>
+            </div>`;
+          }).join('');
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not load account details');
+      } finally {
+        if (loadEl) loadEl.style.display = 'none';
+      }
+    }
+
+    async function saveCustomerProfile() {
+      const btn = document.getElementById('acctSaveProfileBtn');
+      const errEl = document.getElementById('acctEditError');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const payload = {
+          display_name: document.getElementById('acctEditDisplayName').value.trim(),
+          email: document.getElementById('acctEditEmail').value.trim() || null,
+          phone: document.getElementById('acctEditPhone').value.trim() || null,
+        };
+        const updated = await apiFetch('/api/v1/customer/profile', {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        state.user = { ...state.user, ...updated };
+        updateDrawerUser(state.user);
+        showToast('Profile saved ✓');
+        await loadAccountData();
+      } catch (err) {
+        errEl.textContent = err.message || 'Failed to update profile.';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Profile';
+      }
+    }
+
+    async function abandonMySession() {
+      try {
+        await apiFetch('/api/v1/customer/sessions/abandon', { method: 'POST' });
+        state.cart = {};
+        state.serverTotals = null;
+        await syncActiveSession();
+        showToast('Shopping session closed.');
+        await loadAccountData();
+        render();
+      } catch (err) {
+        showToast(err.message || 'Could not end session.');
+      }
     }
 
     /* =========================================================================
@@ -7028,8 +7529,10 @@
       if (headerBadge) { headerBadge.textContent = t.count; headerBadge.style.display = t.count > 0 ? 'flex' : 'none'; }
 
       const scanBarCount = document.getElementById('scannerBarItemCount');
+      const scanBarLabel = document.getElementById('scannerBarItemLabel');
       const scanBarTotal = document.getElementById('scannerBarTotal');
       if (scanBarCount) scanBarCount.textContent = t.count;
+      if (scanBarLabel) scanBarLabel.textContent = t.count === 1 ? 'Item' : 'Items';
       if (scanBarTotal) scanBarTotal.textContent = money(t.grandTotal);
 
       const cartBadge = document.getElementById('cartScreenCountBadge');
@@ -7052,7 +7555,7 @@
               return `
                 <div class="cart-product-card">
                   <div class="item-check-pill">✓</div>
-                  <div class="product-img-box">${item.icon || '📦'}</div>
+                  <div class="product-img-box">${escapeHtml(item.icon || '📦')}</div>
                   <div class="cart-item-mid">
                     <div class="cart-item-name">${escapeHtml(item.name)}</div>
                     <div class="cart-barcode-text">||||||||||  ${escapeHtml(barcode)}</div>
@@ -7067,7 +7570,7 @@
                       <span>${escapeHtml(money(item.price))} × ${item.qty}</span>
                       <span class="item-delete-cross" onclick="deleteCartItem('${escapeHtml(barcode)}')" title="Remove">✕</span>
                     </div>
-                    <div class="item-total-price">${escapeHtml(money(item.price * item.qty))}</div>
+                    <div class="item-total-price">${escapeHtml(money(item.total_price != null ? item.total_price : ((Math.round(Number(item.price) * 100) * item.qty) / 100)))}</div>
                   </div>
                 </div>`;
             }).join('');
@@ -7079,8 +7582,11 @@
           document.getElementById('summaryGrandTotal').textContent = money(t.grandTotal);
           document.getElementById('modalPayTotalAmount').textContent = money(t.grandTotal);
 
-          const cGst = (t.taxes / 2).toFixed(2);
-          const sGst = (t.taxes / 2).toFixed(2);
+          const taxesPaiseTotal = Math.round(Number(t.taxes || 0) * 100);
+          const cGstPaise = Math.floor(taxesPaiseTotal / 2);
+          const sGstPaise = taxesPaiseTotal - cGstPaise;
+          const cGst = (cGstPaise / 100).toFixed(2);
+          const sGst = (sGstPaise / 100).toFixed(2);
           const bd = document.getElementById('breakdownGross');
           const bc = document.getElementById('breakdownCGST');
           const bs = document.getElementById('breakdownSGST');
@@ -7259,16 +7765,16 @@
       const list = document.getElementById('visualBarcodesList');
       if (list) {
         list.innerHTML = DEMO_CATALOG_ITEMS.map((p, idx) => `
-          <div class="barcode-visual-card" onclick="testScanProduct('${p.barcode}'); closeVisualBarcodesModal();" title="Tap to test or point camera at barcode">
+          <div class="barcode-visual-card" onclick="testScanProduct('${escapeHtml(p.barcode)}'); closeVisualBarcodesModal();" title="Tap to test or point camera at barcode">
             <div class="barcode-visual-top">
-              <span class="barcode-visual-icon">${p.icon}</span>
-              <span class="barcode-visual-title">${p.name}</span>
+              <span class="barcode-visual-icon">${escapeHtml(p.icon)}</span>
+              <span class="barcode-visual-title">${escapeHtml(p.name)}</span>
             </div>
             <div class="barcode-bars-rendered" style="background:#fff; border-radius:6px; padding:3px 2px; display:flex; justify-content:center; overflow:hidden;">
               <svg id="vbar_svg_${idx}" style="max-width:100%; height:46px;"></svg>
             </div>
-            <div class="barcode-num-text">${p.barcode}</div>
-            <div style="font-size:11px;font-weight:800;color:var(--primary);margin-top:2px;">${money(p.price)}</div>
+            <div class="barcode-num-text">${escapeHtml(p.barcode)}</div>
+            <div style="font-size:11px;font-weight:800;color:var(--primary);margin-top:2px;">${escapeHtml(money(p.price))}</div>
             <span class="barcode-tap-tag">Tap to scan ↵</span>
           </div>
         `).join('');
@@ -7373,6 +7879,12 @@
       document.getElementById('receiptStoreName').textContent = `SHOPFAST · ${mall.name.toUpperCase()}`;
       document.getElementById('receiptOrderNum').textContent = `#${o.order_number}`;
       document.getElementById('receiptCounterName').textContent = `Counter ${o.assigned_counter_number}`;
+      const rRef = document.getElementById('receiptPaymentRef');
+      const rMode = document.getElementById('receiptPaymentMode');
+      const rStatus = document.getElementById('receiptPaymentStatus');
+      if (rRef) rRef.textContent = o.payment_reference || '-';
+      if (rMode) rMode.textContent = o.payment_mode || 'DEMO';
+      if (rStatus) rStatus.textContent = o.payment_status || 'SIMULATED_SUCCESS';
       document.getElementById('receiptDateTime').textContent = new Date(o.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       document.getElementById('receiptSubtotal').textContent = money(o.subtotal);
       document.getElementById('receiptDiscount').textContent = `-${money(o.discount_amount)}`;
@@ -7461,6 +7973,9 @@
       // Restore or prompt authentication
       await restoreSession();
 
+      // Recover active shopping session & bind authoritative cart_id before rehydrating
+      await syncActiveSession();
+
       // Rehydrate active cart from database
       await rehydrateCart();
 
@@ -7519,7 +8034,8 @@
 
           ws.onopen = () => {
             syncLiveCatalog();
-            if (state.cartId) rehydrateCart();
+            // Wait until syncActiveSession() binds the authoritative server cart_id
+            if (state.session && state.cartId) rehydrateCart();
           };
           ws.onmessage = (event) => {
             try {

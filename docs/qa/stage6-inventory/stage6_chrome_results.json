@@ -1,0 +1,80 @@
+{
+  "steps": {
+    "initialQueueCount": "0",
+    "raceSummary": {
+      "winners": 2,
+      "rejected400": 3
+    },
+    "queueWithTwoPaidOneUnpaid": "2"
+  },
+  "checks": {
+    "aud006IgnoresLegacyQueueTickets": true,
+    "historicalPricePreserved": true,
+    "concurrentOversellPrevented": true,
+    "reservedColumnVisible": true,
+    "reconcileBlockedWhileReserved": true,
+    "winnerDemoPaid": true,
+    "aud006MatchesTwoSettledOrders": true,
+    "onlyUnpaidExpired": true,
+    "reconcileSucceededAfterExpiry": true,
+    "historyShowsMovementsAndPrice": true,
+    "csvExportSafeAndComplete": true,
+    "invalidCsvRejectedWithRowErrors": true,
+    "validCsvImported": true,
+    "aud006QueueReturnsToZero": true,
+    "rawTokenLeakedInServerLog": false
+  },
+  "responsive": {
+    "catalog_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "catalog_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "catalog_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "catalog_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "catalog_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://127.0.0.1:8028/api/v1/admin/products/S6SCARCE/reconcile",
+        "status": 409
+      },
+      {
+        "url": "http://127.0.0.1:8028/api/v1/admin/products/import-csv",
+        "status": 400
+      }
+    ]
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4"
+}

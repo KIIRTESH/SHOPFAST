@@ -1,0 +1,48 @@
+INFO:     Started server process [31]
+INFO:     Waiting for application startup.
+2026-12-24 19:30:37,854 - fastshop.main - INFO - Starting FASTSHOP API v2.0.0...
+2026-12-24 19:30:37,959 - fastshop.init_db - INFO - Seeded admin user: admin3 → Counter 03 (role: admin)
+2026-12-24 19:30:38,001 - fastshop.init_db - INFO - Seeded admin user: admin → Counter None (role: store_admin)
+2026-12-24 19:30:38,042 - fastshop.init_db - INFO - Seeded admin user: staff01 → Counter 01 (role: admin)
+2026-12-24 19:30:38,084 - fastshop.init_db - INFO - Seeded admin user: staff02 → Counter 02 (role: admin)
+2026-12-24 19:30:38,124 - fastshop.init_db - INFO - Seeded admin user: staff03 → Counter 03 (role: admin)
+2026-12-24 19:30:38,165 - fastshop.init_db - INFO - Seeded admin user: staff04 → Counter 04 (role: admin)
+2026-12-24 19:30:38,206 - fastshop.init_db - INFO - Seeded admin user: staff07 → Counter 07 (role: admin)
+2026-12-24 19:30:38,247 - fastshop.init_db - INFO - Seeded customer user: customer
+2026-12-24 19:30:38,283 - fastshop.init_db - INFO - Seeded customer user: customer01
+2026-12-24 19:30:38,284 - fastshop.init_db - INFO - Database seeding complete.
+2026-12-24 19:30:38,284 - fastshop.main - INFO - Database initialized and seeded.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8021 (Press CTRL+C to quit)
+/home/kiirtesh/SHOPFAST/shopfast/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:59: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+  response = await handler(conn, exc)  # type: ignore[arg-type]
+/home/kiirtesh/SHOPFAST/shopfast/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:59: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+  response = await handler(conn, exc)  # type: ignore[arg-type]
+INFO:     127.0.0.1:41896 - "WebSocket /api/v1/ws/cart/cart_idle_d57e97?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:30:39,478 - fastshop.ws - INFO - WebSocket client joined channel: cart:cart_idle_d57e97. Total clients: 1
+2026-12-24 19:30:39,479 - fastshop.ws - INFO - WebSocket client disconnected from cart:cart_idle_d57e97
+2026-12-24 19:30:39,480 - fastshop.ws_router - WARNING - Unauthorized attempt to connect to /ws/store-overview
+INFO:     127.0.0.1:41904 - "WebSocket /api/v1/ws/store-overview" 403
+INFO:     connection rejected (403 Forbidden)
+2026-12-24 19:30:39,481 - fastshop.ws_router - WARNING - Unauthorized attempt to connect to /ws/admin
+INFO:     127.0.0.1:41920 - "WebSocket /api/v1/ws/admin" 403
+INFO:     connection rejected (403 Forbidden)
+2026-12-24 19:30:39,484 - fastshop.ws_router - WARNING - Unauthorized attempt to connect to /ws/admin
+INFO:     127.0.0.1:41936 - "WebSocket /api/v1/ws/admin?token=[REDACTED]" 403
+INFO:     connection rejected (403 Forbidden)
+2026-12-24 19:30:39,486 - fastshop.ws_router - WARNING - Unauthorized WS subscription attempt to Counter 03
+INFO:     127.0.0.1:41944 - "WebSocket /api/v1/ws/counter/03?token=[REDACTED]" 403
+INFO:     connection rejected (403 Forbidden)
+INFO:     127.0.0.1:41950 - "WebSocket /api/v1/ws/order/FS-D5B3AF?token=[REDACTED]" [accepted]
+INFO:     connection open
+2026-12-24 19:30:39,490 - fastshop.ws - INFO - WebSocket client joined channel: order:FS-D5B3AF. Total clients: 1
+2026-12-24 19:30:39,490 - fastshop.ws - INFO - WebSocket client disconnected from order:FS-D5B3AF
+2026-12-24 19:30:39,493 - fastshop.ws_router - WARNING - Unauthorized attempt to connect to /ws/order/FS-D5B3AF
+INFO:     127.0.0.1:41956 - "WebSocket /api/v1/ws/order/FS-D5B3AF?token=[REDACTED]" 403
+INFO:     connection rejected (403 Forbidden)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+2026-12-24 19:30:39,721 - fastshop.main - INFO - Shutting down FASTSHOP API...
+INFO:     Application shutdown complete.
+INFO:     Finished server process [31]

@@ -4,10 +4,20 @@ from datetime import datetime, date, timezone
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, or_
+from app.core.money import round_money
 from app.models.order import Order, OrderItem
+from app.models.payment import (
+    PAYMENT_MODE_DEMO,
+    PAYMENT_STATUS_FAILED,
+    PAYMENT_STATUS_PENDING,
+    REFUNDED_PAYMENT_STATUSES,
+    SETTLED_PAYMENT_STATUSES,
+    Payment,
+)
 from app.models.product import Product
 from app.models.counter import Counter
 from app.models.queue import QueueTicket
+from app.models.staff_audit_log import StaffAuditLog
 from app.schemas.admin import (
     AdminOrderVerificationDetail,
     AdminItemVerificationState,
@@ -67,6 +77,15 @@ class AdminService:
 
         items_remaining = max(0, total_expected - total_verified)
         is_all_matched = (total_expected > 0) and (items_remaining == 0)
+        open_disc = (
+            await db.execute(
+                select(func.count(StaffAuditLog.id)).where(
+                    StaffAuditLog.order_id == order.id,
+                    StaffAuditLog.action == "DISCREPANCY_DETECTED",
+                    StaffAuditLog.status.in_(["OPEN", "ESCALATED"]),
+                )
+            )
+        ).scalar() or 0
 
         return AdminOrderVerificationDetail(
             order_number=order.order_number,
@@ -77,10 +96,16 @@ class AdminService:
             discount_amount=order.discount_amount,
             payment_status=order.payment_status,
             payment_method=order.payment_method,
+            payment_mode=getattr(order, "payment_mode", None) or PAYMENT_MODE_DEMO,
+            payment_reference=getattr(order, "payment_reference", None),
             assigned_counter_number=order.assigned_counter_number,
             is_verified_by_cashier=order.is_verified_by_cashier,
             verification_status=order.verification_status or "PENDING",
             verification_duration_seconds=order.verification_duration_seconds,
+            accepted_at=getattr(order, "accepted_at", None),
+            accepted_by_username=getattr(order, "accepted_by_username", None),
+            verified_by_username=getattr(order, "verified_by_username", None),
+            open_discrepancies_count=int(open_disc),
             items_expected_count=total_expected,
             items_verified_count=total_verified,
             items_remaining_count=items_remaining,
@@ -110,7 +135,11 @@ class AdminService:
         self,
         db: AsyncSession,
         token_or_number: str,
-        counter_number: Optional[str] = None
+        counter_number: Optional[str] = None,
+        actor_username: Optional[str] = None,
+        actor_user_id: Optional[int] = None,
+        is_admin_override: bool = False,
+        start_verification: bool = True,
     ) -> Optional[AdminOrderVerificationDetail]:
         """Looks up an order by raw order_number or QR token JSON payload."""
         order_num = token_or_number.strip()
@@ -122,14 +151,12 @@ class AdminService:
             except Exception:
                 pass
 
-        # Normalize prefix if needed
-        stmt = select(Order).where(
-            or_(
-                Order.order_number == order_num,
-                Order.order_number == f"FS-{order_num}",
-                Order.order_number.ilike(f"%{order_num}%")
-            )
-        )
+        # Match exact order number (case-insensitive) with optional FS- prefix, never arbitrary wildcard substring
+        upper_num = order_num.upper()
+        if not upper_num:
+            return None
+        candidates = [upper_num] if upper_num.startswith("FS-") else [upper_num, f"FS-{upper_num}"]
+        stmt = select(Order).where(func.upper(Order.order_number).in_(candidates))
         res = await db.execute(stmt)
         order = res.scalars().first()
 
@@ -147,9 +174,42 @@ class AdminService:
                     f"Order #{order.order_number} is assigned to Counter {order.assigned_counter_number}, not Counter {counter_number}. Please direct customer to Counter {order.assigned_counter_number}."
                 )
 
-        # If order was PENDING, transition to IN_PROGRESS upon cashier scan
-        if order.verification_status == "PENDING" and not order.is_verified_by_cashier:
+        # Block staff from verifying or starting verification on unpaid/cancelled/refunded orders
+        if order.payment_status in REFUNDED_PAYMENT_STATUSES or order.verification_status == "CANCELLED":
+            raise ValueError(f"Order #{order.order_number} is cancelled or refunded.")
+        if order.payment_status not in SETTLED_PAYMENT_STATUSES:
+            raise ValueError(f"Payment has not been completed for Order #{order.order_number}.")
+
+        # Prevent silent takeover of an order actively accepted/being verified by another staff member
+        if (
+            start_verification
+            and not is_admin_override
+            and actor_username
+            and order.accepted_by_username
+            and order.accepted_by_username != actor_username
+            and not order.is_verified_by_cashier
+        ):
+            raise ValueError(
+                f"Order #{order.order_number} is already accepted by {order.accepted_by_username}."
+            )
+
+        # If order was PENDING, transition to IN_PROGRESS upon cashier scan/open
+        if start_verification and order.verification_status == "PENDING" and not order.is_verified_by_cashier:
+            from app.services.orchestration_service import record_staff_audit, utc_now_naive
+            now = utc_now_naive()
             order.verification_status = "IN_PROGRESS"
+            if not order.verification_started_at:
+                order.verification_started_at = now
+            if actor_username:
+                record_staff_audit(
+                    db,
+                    action="VERIFICATION_STARTED",
+                    actor_username=actor_username,
+                    actor_user_id=actor_user_id,
+                    order=order,
+                    counter_number=order.assigned_counter_number,
+                    reason="Cashier opened order for physical verification",
+                )
             await db.commit()
             await db.refresh(order)
             await ws_manager.broadcast_order_event(
@@ -161,7 +221,8 @@ class AdminService:
                     data={
                         "order_number": order.order_number,
                         "counter_number": order.assigned_counter_number,
-                        "verification_status": "IN_PROGRESS"
+                        "verification_status": "IN_PROGRESS",
+                        "started_by": actor_username,
                     }
                 )
             )
@@ -173,7 +234,10 @@ class AdminService:
         db: AsyncSession,
         order_number: str,
         scanned_barcode: str,
-        counter_number: str = "03"
+        counter_number: str = "03",
+        actor_username: Optional[str] = None,
+        actor_user_id: Optional[int] = None,
+        is_admin_override: bool = False,
     ) -> Tuple[str, str, Optional[str], Optional[int], Optional[int], bool, AdminOrderVerificationDetail]:
         """
         Processes physical cashier barcode scan for an active customer's basket.
@@ -190,8 +254,10 @@ class AdminService:
         # State transition validation: cannot re-scan cleared or cancelled orders
         if order.is_verified_by_cashier or order.verification_status == "CLEARED":
             raise ValueError(f"Order #{order.order_number} has already been verified and cleared for exit.")
-        if order.verification_status == "CANCELLED" or order.payment_status == "REFUNDED":
+        if order.verification_status == "CANCELLED" or order.payment_status in REFUNDED_PAYMENT_STATUSES:
             raise ValueError(f"Order #{order.order_number} is cancelled or refunded and cannot be verified.")
+        if order.payment_status not in SETTLED_PAYMENT_STATUSES:
+            raise ValueError(f"Payment has not been completed for Order #{order.order_number}.")
 
         # Counter Isolation Check
         if counter_number:
@@ -202,6 +268,15 @@ class AdminService:
                     f"Order #{order.order_number} is assigned to Counter {order.assigned_counter_number}, not Counter {counter_number}."
                 )
 
+        if (
+            not is_admin_override
+            and actor_username
+            and order.accepted_by_username
+            and order.accepted_by_username != actor_username
+        ):
+            raise ValueError(f"Order #{order.order_number} is already accepted by {order.accepted_by_username}.")
+
+        from app.services.orchestration_service import record_staff_audit, utc_now_naive
         # Find line item matching barcode
         target_item: Optional[OrderItem] = None
         for itm in order.items:
@@ -209,27 +284,68 @@ class AdminService:
                 target_item = itm
                 break
 
-        # Discrepancy Case 1: Item NOT in paid cart
+        # Discrepancy Case 1: Item NOT in paid cart (unknown barcode or unexpected catalog item)
         if not target_item:
-            # Look up product name in catalog for clear cashier feedback
             p_stmt = select(Product).where(Product.barcode == clean_barcode)
             p_res = await db.execute(p_stmt)
             catalog_item = p_res.scalars().first()
-            name = catalog_item.name if catalog_item else f"Barcode: {clean_barcode}"
-            
-            detail = await self._build_order_detail(db, order)
-            return (
-                "UNEXPECTED_ITEM",
-                f"ITEM NOT IN PAID CART: {name} was not paid for in this ShopFast transaction.",
-                name,
-                0,
-                1,
-                detail.is_all_matched,
-                detail
+            if catalog_item:
+                name = catalog_item.name
+                reason_txt = f"Unexpected item in basket: {name} is not in paid order."
+                msg = f"ITEM NOT IN PAID CART: {name} was not paid for in this ShopFast transaction."
+            else:
+                name = f"Barcode: {clean_barcode}"
+                reason_txt = f"Unknown barcode {clean_barcode} not found in store catalog."
+                msg = f"UNKNOWN BARCODE: {clean_barcode} is not in this store catalog."
+
+            record_staff_audit(
+                db,
+                action="DISCREPANCY_DETECTED",
+                actor_username=actor_username or f"counter_{counter_number}",
+                actor_user_id=actor_user_id,
+                order=order,
+                counter_number=counter_number,
+                barcode=clean_barcode,
+                product_name=name,
+                expected_qty=0,
+                actual_qty=1,
+                status_val="OPEN",
+                reason=reason_txt,
             )
+            await db.commit()
+            detail = await self._build_order_detail(db, order)
+            await ws_manager.broadcast_to_channel(
+                "admin",
+                WebSocketMessage(
+                    event="DISCREPANCY_DETECTED",
+                    counter_number=counter_number,
+                    data={
+                        "order_number": order.order_number,
+                        "barcode": clean_barcode,
+                        "product_name": name,
+                        "reason": reason_txt,
+                    },
+                ),
+            )
+            return ("UNEXPECTED_ITEM", msg, name, 0, 1, detail.is_all_matched, detail)
 
         # Discrepancy Case 2: Already fully verified all expected units
         if target_item.verified_quantity >= target_item.quantity:
+            record_staff_audit(
+                db,
+                action="DISCREPANCY_DETECTED",
+                actor_username=actor_username or f"counter_{counter_number}",
+                actor_user_id=actor_user_id,
+                order=order,
+                counter_number=counter_number,
+                barcode=clean_barcode,
+                product_name=target_item.product_name,
+                expected_qty=target_item.quantity,
+                actual_qty=target_item.verified_quantity + 1,
+                status_val="OPEN",
+                reason=f"Over-scan: expected {target_item.quantity} unit(s) of {target_item.product_name}.",
+            )
+            await db.commit()
             detail = await self._build_order_detail(db, order)
             return (
                 "OVER_SCANNED",
@@ -243,18 +359,33 @@ class AdminService:
 
         # Successful item match
         target_item.verified_quantity += 1
+        if not order.verification_started_at:
+            order.verification_started_at = utc_now_naive()
+        record_staff_audit(
+            db,
+            action="ITEM_VERIFIED",
+            actor_username=actor_username or f"counter_{counter_number}",
+            actor_user_id=actor_user_id,
+            order=order,
+            counter_number=counter_number,
+            barcode=clean_barcode,
+            product_name=target_item.product_name,
+            expected_qty=target_item.quantity,
+            actual_qty=target_item.verified_quantity,
+            reason=f"Verified {target_item.verified_quantity}/{target_item.quantity}",
+        )
         await db.flush()
 
         detail = await self._build_order_detail(db, order)
 
-        if detail.is_all_matched:
-            order.verification_status = "CLEARED"
-            order.is_verified_by_cashier = True
-            order.verified_at = datetime.now(timezone.utc)
-            status_code = "ALL_CLEARED"
-            msg = f"✓ All {detail.items_expected_count} items matched! Customer cleared for exit."
-        else:
+        # Keep status IN_PROGRESS until explicit authorized completion (/verify/complete)
+        # so duplicate clearance is blocked and FLAGGED orders cannot auto-clear on last scan.
+        if order.verification_status != "FLAGGED":
             order.verification_status = "IN_PROGRESS"
+        if detail.is_all_matched:
+            status_code = "ALL_CLEARED"
+            msg = f"✓ All {detail.items_expected_count} items matched! Click Grant Exit Clearance to finalize."
+        else:
             status_code = "MATCHED"
             msg = f"✓ Item matched: {target_item.product_name} ({target_item.verified_quantity}/{target_item.quantity})"
 
@@ -264,55 +395,25 @@ class AdminService:
         # Refresh detail after commit
         updated_detail = await self._build_order_detail(db, order)
 
-        # Broadcast scan event on WebSocket (to counter, order, admin)
-        progress_msg = WebSocketMessage(
-            event="VERIFICATION_PROGRESS",
-            counter_number=counter_number,
-            data={
-                "order_number": order.order_number,
-                "status": status_code,
-                "matched_barcode": clean_barcode,
-                "product_name": target_item.product_name,
-                "items_verified": updated_detail.items_verified_count,
-                "items_expected": updated_detail.items_expected_count,
-                "is_all_matched": updated_detail.is_all_matched
-            }
-        )
-        await ws_manager.broadcast_order_event(
-            order_number=order.order_number,
-            counter_number=counter_number,
-            message=progress_msg
-        )
-
-        if updated_detail.is_all_matched:
-            # Broadcast clearance across store
-            cleared_event = WebSocketMessage(
-                event="ORDER_CLEARED_RELEASED",
-                counter_number=counter_number,
-                data={
-                    "order_number": order.order_number,
-                    "counter_number": counter_number,
-                    "duration_seconds": order.verification_duration_seconds or 15,
-                    "verified": True,
-                    "verification_status": "CLEARED"
-                }
-            )
+        progress_data = {
+            "order_number": order.order_number,
+            "status": status_code,
+            "matched_barcode": clean_barcode,
+            "product_name": target_item.product_name,
+            "items_verified": updated_detail.items_verified_count,
+            "items_expected": updated_detail.items_expected_count,
+            "items_remaining": updated_detail.items_remaining_count,
+            "is_all_matched": updated_detail.is_all_matched,
+            "verification_status": updated_detail.verification_status,
+        }
+        for ev_name in ("VERIFICATION_PROGRESS", "ITEM_VERIFIED", "VERIFICATION_PROGRESS_UPDATED"):
             await ws_manager.broadcast_order_event(
                 order_number=order.order_number,
                 counter_number=counter_number,
-                message=cleared_event
-            )
-            # Update admin transaction ledger in real-time
-            await ws_manager.broadcast_to_channel(
-                "admin",
-                WebSocketMessage(
-                    event="TRANSACTION_UPDATED",
+                message=WebSocketMessage(
+                    event=ev_name,
                     counter_number=counter_number,
-                    data={
-                        "order_number": order.order_number,
-                        "verification_status": "CLEARED",
-                        "is_verified_by_cashier": True
-                    }
+                    data=progress_data,
                 )
             )
 
@@ -331,9 +432,12 @@ class AdminService:
         db: AsyncSession,
         order_number: str,
         counter_number: str = "03",
-        duration_seconds: Optional[int] = None
+        duration_seconds: Optional[int] = None,
+        actor_username: Optional[str] = None,
+        actor_user_id: Optional[int] = None,
+        is_admin_override: bool = False,
     ) -> AdminOrderVerificationDetail:
-        """Finalizes order verification, sets cashier clearance and records duration."""
+        """Finalizes order verification strictly after all items match and no flags remain."""
         stmt = select(Order).where(Order.order_number == order_number)
         res = await db.execute(stmt)
         order = res.scalars().first()
@@ -342,8 +446,12 @@ class AdminService:
             raise ValueError(f"Order #{order_number} not found.")
 
         # Lifecycle validation
-        if order.verification_status == "CANCELLED" or order.payment_status == "REFUNDED":
+        if order.verification_status == "CANCELLED" or order.payment_status in REFUNDED_PAYMENT_STATUSES:
             raise ValueError("Cannot complete verification on a cancelled or refunded order.")
+        if order.payment_status not in SETTLED_PAYMENT_STATUSES:
+            raise ValueError("Cannot complete verification on an unpaid order.")
+        if order.is_verified_by_cashier or order.verification_status == "CLEARED":
+            raise ValueError(f"Order #{order.order_number} has already been verified and cleared for exit.")
 
         # Counter Isolation Check
         if counter_number:
@@ -354,35 +462,72 @@ class AdminService:
                     f"Order #{order.order_number} is assigned to Counter {order.assigned_counter_number}, not Counter {counter_number}."
                 )
 
+        if (
+            not is_admin_override
+            and actor_username
+            and order.accepted_by_username
+            and order.accepted_by_username != actor_username
+        ):
+            raise ValueError(f"Order #{order.order_number} is already accepted by {order.accepted_by_username}.")
+
+        if order.verification_status == "FLAGGED":
+            raise ValueError(
+                f"Order #{order.order_number} is flagged for discrepancy review. Resolve discrepancies before clearing."
+            )
+
+        pre_detail = await self._build_order_detail(db, order)
+        if not pre_detail.is_all_matched:
+            raise ValueError(
+                f"Incomplete verification: {pre_detail.items_verified_count} of {pre_detail.items_expected_count} items verified."
+            )
+
+        from app.services.orchestration_service import _to_naive_utc, record_staff_audit, release_counter_if_idle, utc_now_naive
+        now = utc_now_naive()
+        # Server is the authority for official verification duration; ignore client-supplied values when timestamps exist.
+        ref_start = _to_naive_utc(order.verification_started_at or order.accepted_at or order.assigned_at or order.created_at)
+        computed_duration = max(0, int((now - ref_start).total_seconds())) if ref_start else None
+
         order.is_verified_by_cashier = True
         order.verification_status = "CLEARED"
-        order.verification_duration_seconds = duration_seconds if duration_seconds is not None else 17
-        order.verified_at = datetime.now(timezone.utc)
+        order.verification_duration_seconds = computed_duration
+        order.verified_at = now
+        order.verified_by_username = actor_username
 
-        # Ensure all items marked verified
-        for item in order.items:
-            item.verified_quantity = item.quantity
+        record_staff_audit(
+            db,
+            action="ORDER_CLEARED",
+            actor_username=actor_username or f"counter_{counter_number}",
+            actor_user_id=actor_user_id,
+            order=order,
+            counter_number=counter_number,
+            expected_qty=pre_detail.items_expected_count,
+            actual_qty=pre_detail.items_verified_count,
+            reason=f"All {pre_detail.items_expected_count} items verified and cleared",
+        )
 
+        await db.commit()
+        await release_counter_if_idle(db, order.assigned_counter_number)
         await db.commit()
         await db.refresh(order)
 
-        # Broadcast completion to counter channel, order channel, admin, and global store channel
-        msg = WebSocketMessage(
-            event="ORDER_CLEARED_RELEASED",
-            counter_number=counter_number,
-            data={
-                "order_number": order.order_number,
-                "counter_number": counter_number,
-                "duration_seconds": order.verification_duration_seconds,
-                "verified": True,
-                "verification_status": "CLEARED"
-            }
-        )
-        await ws_manager.broadcast_order_event(
-            order_number=order.order_number,
-            counter_number=counter_number,
-            message=msg
-        )
+        cleared_payload = {
+            "order_number": order.order_number,
+            "counter_number": counter_number,
+            "duration_seconds": order.verification_duration_seconds,
+            "verified": True,
+            "verified_by": actor_username,
+            "verification_status": "CLEARED",
+        }
+        for ev_name in ("ORDER_CLEARED_RELEASED", "ORDER_CLEARED"):
+            await ws_manager.broadcast_order_event(
+                order_number=order.order_number,
+                counter_number=counter_number,
+                message=WebSocketMessage(
+                    event=ev_name,
+                    counter_number=counter_number,
+                    data=cleared_payload,
+                )
+            )
         await ws_manager.broadcast_to_channel(
             "admin",
             WebSocketMessage(
@@ -391,10 +536,136 @@ class AdminService:
                 data={
                     "order_number": order.order_number,
                     "verification_status": "CLEARED",
-                    "is_verified_by_cashier": True
+                    "is_verified_by_cashier": True,
+                    "verified_by": actor_username,
                 }
             )
         )
+
+        return await self._build_order_detail(db, order)
+
+    async def apply_discrepancy_action(
+        self,
+        db: AsyncSession,
+        *,
+        order_number: str,
+        scanned_barcode: str,
+        action: str,
+        counter_number: Optional[str],
+        actor_user,
+        notes: Optional[str] = None,
+    ) -> AdminOrderVerificationDetail:
+        """Handles auditable discrepancy actions without altering customer paid items."""
+        from app.services.orchestration_service import record_staff_audit, utc_now_naive
+        clean_action = (action or "").strip().upper()
+        if clean_action not in ("REMOVE_AND_CONTINUE", "SEND_TO_REGULAR_CHECKOUT", "RESOLVE_AND_RESUME"):
+            raise ValueError("Invalid discrepancy action.")
+
+        order = (await db.execute(select(Order).where(Order.order_number == order_number))).scalars().first()
+        if not order:
+            raise ValueError(f"Order #{order_number} not found.")
+        if order.is_verified_by_cashier or order.verification_status in ("CLEARED", "CANCELLED") or order.payment_status in REFUNDED_PAYMENT_STATUSES:
+            raise ValueError(f"Cannot modify discrepancies for order #{order.order_number} in status '{order.verification_status}'.")
+        if counter_number and order.assigned_counter_number != counter_number:
+            raise ValueError(
+                f"Order #{order.order_number} is assigned to Counter {order.assigned_counter_number}, not Counter {counter_number}."
+            )
+        clean_notes = (notes or "").strip()
+        if clean_action == "RESOLVE_AND_RESUME" and len(clean_notes) < 3:
+            raise ValueError("Please provide a resolution reason (at least 3 characters).")
+
+        now = utc_now_naive()
+        disc_rows = list(
+            (
+                await db.execute(
+                    select(StaffAuditLog).where(
+                        StaffAuditLog.order_id == order.id,
+                        StaffAuditLog.action == "DISCREPANCY_DETECTED",
+                        StaffAuditLog.status.in_(["OPEN", "ESCALATED"]),
+                    )
+                )
+            ).scalars().all()
+        )
+        matched_rows = [r for r in disc_rows if (scanned_barcode and r.barcode == scanned_barcode)] or disc_rows
+
+        if clean_action == "SEND_TO_REGULAR_CHECKOUT":
+            order.verification_status = "FLAGGED"
+            for dr in matched_rows:
+                dr.status = "ESCALATED"
+                dr.resolution_action = clean_action
+            record_staff_audit(
+                db,
+                action="DISCREPANCY_DETECTED",
+                actor_username=actor_user.username,
+                actor_user_id=actor_user.id,
+                order=order,
+                counter_number=order.assigned_counter_number,
+                barcode=scanned_barcode,
+                status_val="ESCALATED",
+                resolution_action=clean_action,
+                reason=clean_notes or "Escalated to store supervisor for assistance",
+            )
+            await db.commit()
+            await db.refresh(order)
+            flagged_data = {
+                "order_number": order.order_number,
+                "counter_number": order.assigned_counter_number,
+                "verification_status": "FLAGGED",
+                "scanned_barcode": scanned_barcode,
+                "notes": clean_notes or None,
+                "actor": actor_user.username,
+            }
+            await ws_manager.broadcast_order_event(
+                order_number=order.order_number,
+                counter_number=order.assigned_counter_number,
+                message=WebSocketMessage(event="ORDER_FLAGGED", counter_number=order.assigned_counter_number, data=flagged_data),
+            )
+            await ws_manager.broadcast_to_channel(
+                "admin",
+                WebSocketMessage(event="TRANSACTION_UPDATED", counter_number=order.assigned_counter_number, data=flagged_data),
+            )
+        else:
+            for dr in matched_rows:
+                dr.status = "RESOLVED"
+                dr.resolution_action = clean_action
+                dr.resolved_by_username = actor_user.username
+                dr.resolved_at = now
+            if clean_action == "RESOLVE_AND_RESUME" and order.verification_status == "FLAGGED":
+                order.verification_status = "IN_PROGRESS"
+            reason_txt = clean_notes or ("Unexpected item removed from physical basket" if clean_action == "REMOVE_AND_CONTINUE" else "Discrepancy resolved")
+            record_staff_audit(
+                db,
+                action="DISCREPANCY_RESOLVED",
+                actor_username=actor_user.username,
+                actor_user_id=actor_user.id,
+                order=order,
+                counter_number=order.assigned_counter_number,
+                barcode=scanned_barcode,
+                status_val="RESOLVED",
+                resolution_action=clean_action,
+                resolved_by_username=actor_user.username,
+                resolved_at=now,
+                reason=reason_txt,
+            )
+            await db.commit()
+            await db.refresh(order)
+            res_data = {
+                "order_number": order.order_number,
+                "counter_number": order.assigned_counter_number,
+                "verification_status": order.verification_status,
+                "action": clean_action,
+                "resolved_by": actor_user.username,
+                "notes": reason_txt,
+            }
+            await ws_manager.broadcast_order_event(
+                order_number=order.order_number,
+                counter_number=order.assigned_counter_number,
+                message=WebSocketMessage(event="DISCREPANCY_RESOLVED", counter_number=order.assigned_counter_number, data=res_data),
+            )
+            await ws_manager.broadcast_to_channel(
+                "admin",
+                WebSocketMessage(event="TRANSACTION_UPDATED", counter_number=order.assigned_counter_number, data=res_data),
+            )
 
         return await self._build_order_detail(db, order)
 
@@ -402,7 +673,9 @@ class AdminService:
         self,
         db: AsyncSession,
         order_number: str,
-        counter_number: str = "03"
+        counter_number: str = "03",
+        actor_username: Optional[str] = None,
+        actor_user_id: Optional[int] = None,
     ) -> AdminOrderVerificationDetail:
         """Resets verified counts for an order to re-run verification or testing."""
         stmt = select(Order).where(Order.order_number == order_number)
@@ -422,16 +695,28 @@ class AdminService:
                 )
 
         # Do not allow resetting cancelled or refunded orders
-        if order.payment_status == "REFUNDED" or order.verification_status == "CANCELLED":
+        if order.payment_status in REFUNDED_PAYMENT_STATUSES or order.verification_status == "CANCELLED":
             raise ValueError(
                 f"Cannot reset order #{order.order_number} with status {order.verification_status} / payment {order.payment_status}."
             )
+        if order.is_verified_by_cashier or order.verification_status == "CLEARED":
+            raise ValueError(f"Order #{order.order_number} has already been cleared and cannot be reset.")
 
+        from app.services.orchestration_service import record_staff_audit
         order.is_verified_by_cashier = False
         order.verification_status = "IN_PROGRESS"
         order.verification_duration_seconds = None
         for itm in order.items:
             itm.verified_quantity = 0
+        record_staff_audit(
+            db,
+            action="VERIFICATION_RESET",
+            actor_username=actor_username or f"counter_{counter_number}",
+            actor_user_id=actor_user_id,
+            order=order,
+            counter_number=counter_number,
+            reason="Verification counts reset for re-scan",
+        )
 
         await db.commit()
         await db.refresh(order)
@@ -441,23 +726,39 @@ class AdminService:
         """Computes comprehensive live POS analytics for manager view."""
         today_start = datetime.combine(date.today(), datetime.min.time())
 
-        # Overall System-Wide Total Revenue (All counters, all-time, paid only, excluding refunded/cancelled)
+        # Overall Demo Payment Volume (all settled demo orders, excluding refunded/cancelled)
         total_rev_stmt = select(
             func.coalesce(func.sum(Order.total_amount), 0.0)
         ).where(
-            Order.payment_status == "PAID",
+            Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
         )
         total_rev_res = await db.execute(total_rev_stmt)
         total_revenue = total_rev_res.scalar() or 0.0
 
-        # Total sales today (paid only, excluding refunded/cancelled transactions)
+        pending_pay_count = (await db.execute(
+            select(func.count(Order.id)).where(
+                Order.payment_status == PAYMENT_STATUS_PENDING,
+                Order.verification_status != "CANCELLED"
+            )
+        )).scalar() or 0
+        failed_pay_count = (await db.execute(
+            select(func.count(Payment.id)).where(Payment.payment_status == PAYMENT_STATUS_FAILED)
+        )).scalar() or 0
+        refunded_pay_vol, refunded_pay_count = (await db.execute(
+            select(
+                func.coalesce(func.sum(Order.total_amount), 0.0),
+                func.count(Order.id)
+            ).where(Order.payment_status.in_(REFUNDED_PAYMENT_STATUSES))
+        )).one()
+
+        # Total sales today (settled demo payments only, excluding refunded/cancelled transactions)
         sales_stmt = select(
             func.coalesce(func.sum(Order.total_amount), 0.0),
             func.count(Order.id)
         ).where(
             Order.created_at >= today_start,
-            Order.payment_status == "PAID",
+            Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
         )
         sales_res = await db.execute(sales_stmt)
@@ -466,18 +767,20 @@ class AdminService:
         # Verified today
         verif_stmt = select(
             func.count(Order.id),
-            func.coalesce(func.avg(Order.verification_duration_seconds), 17.0)
+            func.coalesce(func.avg(Order.verification_duration_seconds), 0.0)
         ).where(
             Order.is_verified_by_cashier == True,
-            Order.payment_status == "PAID",
+            Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
         )
         verif_res = await db.execute(verif_stmt)
         verified_count, avg_duration = verif_res.one()
 
-        # Active queue across store
-        queue_stmt = select(func.count(QueueTicket.id)).where(
-            QueueTicket.status.in_(["WAITING", "PROCESSING"])
+        # AUD-006 fix: active store-wide queue comes from settled, unverified, non-cancelled orders (not legacy queue_tickets)
+        queue_stmt = select(func.count(Order.id)).where(
+            Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
+            Order.is_verified_by_cashier == False,
+            Order.verification_status.notin_(["CANCELLED", "CLEARED"]),
         )
         queue_res = await db.execute(queue_stmt)
         queue_count = queue_res.scalar() or 0
@@ -486,6 +789,39 @@ class AdminService:
         flag_stmt = select(func.count(Order.id)).where(Order.verification_status == "FLAGGED")
         flag_res = await db.execute(flag_stmt)
         flag_count = flag_res.scalar() or 0
+
+        from app.models.cart import Cart, CartItem
+        from app.models.user import User
+        total_customers_count = (await db.execute(
+            select(func.count(User.id)).where(User.role == "customer")
+        )).scalar() or 0
+        active_carts_count = (await db.execute(
+            select(func.count(func.distinct(CartItem.cart_id)))
+            .join(Cart, Cart.id == CartItem.cart_id)
+            .where(Cart.status == "ACTIVE")
+        )).scalar() or 0
+        checkout_attempts_count = (await db.execute(select(func.count(Order.id)))).scalar() or 0
+        simulated_payments_count = (await db.execute(
+            select(func.count(Order.id)).where(Order.payment_status.in_(SETTLED_PAYMENT_STATUSES))
+        )).scalar() or 0
+        in_progress_verifications_count = (await db.execute(
+            select(func.count(Order.id)).where(
+                Order.verification_status == "IN_PROGRESS",
+                Order.is_verified_by_cashier == False,
+                Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
+            )
+        )).scalar() or 0
+        unassigned_orders_count = (await db.execute(
+            select(func.count(Order.id)).where(
+                Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
+                Order.verification_status != "CANCELLED",
+                or_(
+                    Order.assigned_counter_number == "UNASSIGNED",
+                    Order.assigned_counter_number == "",
+                    Order.assigned_counter_number.is_(None),
+                ),
+            )
+        )).scalar() or 0
 
         # Counter by counter summary with counter revenue
         c_stmt = select(Counter).order_by(Counter.counter_number)
@@ -504,7 +840,7 @@ class AdminService:
                 func.coalesce(func.sum(Order.total_amount), 0.0)
             ).where(
                 Order.assigned_counter_number == c.counter_number,
-                Order.payment_status == "PAID",
+                Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED"
             )
             c_rev = (await db.execute(c_rev_stmt)).scalar() or 0.0
@@ -512,7 +848,7 @@ class AdminService:
             c_waiting_stmt = select(func.count(Order.id)).where(
                 Order.assigned_counter_number == c.counter_number,
                 Order.is_verified_by_cashier == False,
-                Order.payment_status == "PAID",
+                Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED"
             )
             c_waiting = (await db.execute(c_waiting_stmt)).scalar() or 0
@@ -523,14 +859,14 @@ class AdminService:
                 "is_express": c.is_express,
                 "avg_throughput": round(42.0 * c.avg_scan_speed_factor, 1),
                 "is_active": c.is_active,
-                "counter_revenue": round(float(c_rev), 2),
+                "counter_revenue": round_money(c_rev),
                 "waiting_orders": int(c_waiting)
             })
 
         # Pending verifications store-wide
         pending_verif_stmt = select(func.count(Order.id)).where(
             Order.is_verified_by_cashier == False,
-            Order.payment_status == "PAID",
+            Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
         )
         pending_verif_res = await db.execute(pending_verif_stmt)
@@ -539,7 +875,7 @@ class AdminService:
         # Active online staff
         from app.models.user import User
         from app.models.session import UserSession
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         active_staff_stmt = select(func.count(func.distinct(UserSession.user_id))).join(
             User, UserSession.user_id == User.id
         ).where(
@@ -555,8 +891,20 @@ class AdminService:
         recent_tx = await self.get_transactions(db=db, limit=8)
 
         return AdminAnalyticsResponse(
-            today_sales_total=round(float(total_sales), 2),
-            total_revenue=round(float(total_revenue), 2),
+            today_sales_total=round_money(total_sales),
+            total_revenue=round_money(total_revenue),
+            demo_payment_volume=round_money(total_revenue),
+            real_payment_volume=0.0,
+            pending_payments_count=int(pending_pay_count),
+            failed_payments_count=int(failed_pay_count),
+            refunded_payments_count=int(refunded_pay_count),
+            refunded_payments_volume=round_money(refunded_pay_vol),
+            total_customers_count=int(total_customers_count),
+            active_carts_count=int(active_carts_count),
+            checkout_attempts_count=int(checkout_attempts_count),
+            simulated_payments_count=int(simulated_payments_count),
+            in_progress_verifications_count=int(in_progress_verifications_count),
+            unassigned_orders_count=int(unassigned_orders_count),
             today_orders_count=int(today_orders),
             today_verified_count=int(verified_count),
             avg_verification_seconds=round(float(avg_duration), 1),
@@ -605,17 +953,20 @@ class AdminService:
             if sf in ("VERIFIED", "CLEARED"):
                 stmt = stmt.where(
                     Order.is_verified_by_cashier == True,
-                    Order.payment_status != "REFUNDED"
+                    ~Order.payment_status.in_(REFUNDED_PAYMENT_STATUSES)
                 )
             elif sf == "PENDING":
                 stmt = stmt.where(
                     Order.is_verified_by_cashier == False,
-                    Order.payment_status != "REFUNDED"
+                    Order.verification_status != "CANCELLED",
+                    ~Order.payment_status.in_(tuple(sorted(set(REFUNDED_PAYMENT_STATUSES) | {"CANCELLED", "FAILED"})))
                 )
             elif sf == "FLAGGED":
                 stmt = stmt.where(Order.verification_status == "FLAGGED")
-            elif sf == "REFUNDED":
-                stmt = stmt.where(Order.payment_status == "REFUNDED")
+            elif sf in ("REFUNDED", "SIMULATED_REFUNDED"):
+                stmt = stmt.where(Order.payment_status.in_(REFUNDED_PAYMENT_STATUSES))
+            elif sf in ("PAID", "SIMULATED_SUCCESS"):
+                stmt = stmt.where(Order.payment_status.in_(SETTLED_PAYMENT_STATUSES))
 
         if search:
             s = f"%{search.strip()}%"
@@ -653,6 +1004,8 @@ class AdminService:
                     items_count=sum(itm.quantity for itm in o.items),
                     payment_method=o.payment_method,
                     payment_status=o.payment_status,
+                    payment_mode=getattr(o, "payment_mode", None) or PAYMENT_MODE_DEMO,
+                    payment_reference=getattr(o, "payment_reference", None),
                     verification_status=o.verification_status or ("CLEARED" if o.is_verified_by_cashier else "PENDING"),
                     assigned_counter_number=o.assigned_counter_number,
                     verification_duration_seconds=o.verification_duration_seconds,

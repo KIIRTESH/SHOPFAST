@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.models.product import Product
 from app.schemas.product import ProductRead, ProductCreate
 from app.core.auth import require_store_admin
+from app.core.money import quantize_money, round_money
 from app.models.user import User
 from app.schemas.ws import WebSocketMessage
 from app.services.websocket_manager import ws_manager
@@ -50,14 +51,39 @@ async def create_product(
     result = await db.execute(stmt)
     existing = result.scalars().first()
 
+    from app.services.inventory_service import record_price_change, record_stock_movement
     if existing:
+        prev_stock = int(existing.stock_qty)
+        prev_price = quantize_money(existing.price)
         existing.name = payload.name
         existing.description = payload.description
-        existing.price = payload.price
+        existing.price = quantize_money(payload.price)
         existing.category = payload.category
         existing.icon = payload.icon
         existing.stock_qty = payload.stock_qty
         existing.is_active = True
+        if prev_stock != int(payload.stock_qty):
+            record_stock_movement(
+                db,
+                product=existing,
+                barcode=existing.barcode,
+                product_name=existing.name,
+                movement_type="MANUAL_INCREASE" if int(payload.stock_qty) > prev_stock else "MANUAL_DECREASE",
+                previous_stock=prev_stock,
+                new_stock=int(payload.stock_qty),
+                reason="Product catalog upsert stock update",
+                actor_username=current_admin.username,
+                actor_user_id=current_admin.id,
+            )
+        record_price_change(
+            db,
+            product=existing,
+            previous_price=prev_price,
+            new_price=quantize_money(payload.price),
+            reason="Product catalog upsert price update",
+            actor_username=current_admin.username,
+            actor_user_id=current_admin.id,
+        )
         await db.commit()
         await db.refresh(existing)
         product = existing
@@ -66,13 +92,27 @@ async def create_product(
             barcode=payload.barcode,
             name=payload.name,
             description=payload.description,
-            price=payload.price,
+            price=quantize_money(payload.price),
             category=payload.category,
             icon=payload.icon,
             stock_qty=payload.stock_qty,
+            initial_stock_qty=payload.stock_qty,
             is_active=True
         )
         db.add(product)
+        await db.flush()
+        record_stock_movement(
+            db,
+            product=product,
+            barcode=product.barcode,
+            product_name=product.name,
+            movement_type="INITIAL_STOCK",
+            previous_stock=0,
+            new_stock=int(product.stock_qty),
+            reason="Initial stock on product creation",
+            actor_username=current_admin.username,
+            actor_user_id=current_admin.id,
+        )
         await db.commit()
         await db.refresh(product)
 
@@ -86,7 +126,7 @@ async def create_product(
                     "stock_qty": product.stock_qty,
                     "initial_stock_qty": getattr(product, "initial_stock_qty", 100) or 100,
                     "stock_change": product.stock_qty - (getattr(product, "initial_stock_qty", 100) or 100),
-                    "price": product.price,
+                    "price": round_money(product.price),
                 }]
             }
         )
@@ -95,18 +135,23 @@ async def create_product(
 
 
 async def find_active_product_by_barcode(db: AsyncSession, barcode: str) -> Product | None:
-    """Look up an active product by barcode, with 12/13-digit EAN-13 fallback."""
+    """Look up an active product by barcode, with numeric 12/13-digit EAN-13 fallback."""
+    from sqlalchemy import func
     barcode = barcode.strip()
     stmt = select(Product).where(Product.barcode == barcode, Product.is_active == True)
     result = await db.execute(stmt)
     product = result.scalars().first()
 
-    if not product:
+    if not product and barcode.isdigit():
         if len(barcode) == 13:
             fallback_stmt = select(Product).where(Product.barcode == barcode[:12], Product.is_active == True)
             product = (await db.execute(fallback_stmt)).scalars().first()
         elif len(barcode) == 12:
-            fallback_stmt = select(Product).where(Product.barcode.startswith(barcode), Product.is_active == True)
+            fallback_stmt = select(Product).where(
+                func.length(Product.barcode) == 13,
+                Product.barcode.startswith(barcode),
+                Product.is_active == True,
+            )
             product = (await db.execute(fallback_stmt)).scalars().first()
     return product
 

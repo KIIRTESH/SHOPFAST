@@ -74,6 +74,25 @@ async def _authorize_order_ws(token: Optional[str], order_number: str) -> bool:
     return order.user_id == user.id
 
 
+async def _authorize_cart_ws(token: Optional[str], cart_id: str) -> bool:
+    """Allow cart owner or store_admin; reject anonymous, other customers, and unassigned staff."""
+    has_token, user = await _get_user_from_token(token)
+    if not has_token or not user:
+        return False
+    if user.role == "store_admin":
+        return True
+
+    from app.models.cart import Cart
+    async with AsyncSession(engine) as db:
+        res = await db.execute(select(Cart).where(Cart.id == cart_id))
+        cart = res.scalars().first()
+    if not cart:
+        return False
+    if cart.user_id is not None:
+        return cart.user_id == user.id
+    return bool(cart.customer_identifier and cart.customer_identifier == user.username)
+
+
 @router.websocket("/ws/counter/{counter_number}")
 async def counter_websocket_endpoint(
     websocket: WebSocket,
@@ -176,11 +195,38 @@ async def order_websocket_endpoint(
         ws_manager.disconnect(websocket, channel)
 
 
+@router.websocket("/ws/cart/{cart_id}")
+async def cart_websocket_endpoint(
+    websocket: WebSocket,
+    cart_id: str,
+    token: Optional[str] = Query(None)
+):
+    """Real-time cart feed strictly for the authenticated cart owner or store_admin."""
+    if not await _authorize_cart_ws(token, cart_id):
+        logger.warning("Unauthorized attempt to connect to /ws/cart")
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    channel = f"cart:{cart_id}"
+    await ws_manager.connect(websocket, channel)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            if data == "ping":
+                await websocket.send_text('{"event":"pong"}')
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket, channel)
+    except Exception as e:
+        logger.warning(f"WebSocket connection error on {channel}: {e}")
+        ws_manager.disconnect(websocket, channel)
+
+
 @router.websocket("/ws")
 async def generic_ws_router(
     websocket: WebSocket,
     counter_number: Optional[str] = Query(None),
     order_number: Optional[str] = Query(None),
+    cart_id: Optional[str] = Query(None),
     channel: Optional[str] = Query(None),
     token: Optional[str] = Query(None)
 ):
@@ -188,6 +234,7 @@ async def generic_ws_router(
     Unified WebSocket endpoint supporting query parameters:
     ?counter_number=01&token=...
     ?order_number=FS-XXXX&token=...
+    ?cart_id=...&token=...
     ?channel=admin&token=...
     """
     target_channel = "global"
@@ -208,6 +255,11 @@ async def generic_ws_router(
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
             return
         target_channel = f"order:{order_number}"
+    elif cart_id:
+        if not await _authorize_cart_ws(token, cart_id):
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+        target_channel = f"cart:{cart_id}"
     else:
         has_token, user = await _get_user_from_token(token)
         if not has_token or not user:

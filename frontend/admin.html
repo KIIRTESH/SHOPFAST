@@ -410,8 +410,13 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      overflow: hidden;
+      overflow-x: auto;
       box-shadow: var(--shadow-sm);
+    }
+    #tab-catalog .data-table th,
+    #tab-catalog .data-table td {
+      padding-left: 10px;
+      padding-right: 10px;
     }
 
     .data-table-toolbar {
@@ -511,11 +516,12 @@
       padding: 3px 8px;
       border-radius: var(--radius-full);
       font-size: 11px;
+      white-space: nowrap;
       font-weight: 700;
       font-family: var(--font-mono);
       text-transform: uppercase;
     }
-    .status-badge.verified, .status-badge.cleared, .status-badge.completed, .status-badge.open {
+    .status-badge.verified, .status-badge.cleared, .status-badge.completed, .status-badge.open, .status-badge.paid, .status-badge.simulated_success {
       background: var(--green-bg);
       color: var(--green);
       border: 1px solid var(--green-border);
@@ -525,7 +531,7 @@
       color: var(--orange);
       border: 1px solid var(--orange-border);
     }
-    .status-badge.flagged, .status-badge.closed, .status-badge.cancelled, .status-badge.refunded {
+    .status-badge.flagged, .status-badge.closed, .status-badge.cancelled, .status-badge.refunded, .status-badge.simulated_refunded, .status-badge.failed {
       background: var(--red-bg);
       color: var(--red);
       border: 1px solid var(--red-border);
@@ -592,23 +598,36 @@
       padding: 28px;
     }
 
-    .toast-pill {
+    #toastContainer {
       position: fixed;
-      bottom: 28px;
-      right: 28px;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+      z-index: 99999;
+      pointer-events: none;
+      max-width: min(380px, calc(100vw - 32px));
+    }
+
+    .toast-pill {
+      position: static;
       background: #0F172A;
       color: #FFFFFF;
-      padding: 11px 20px;
-      border-radius: 999px;
+      padding: 11px 18px;
+      border-radius: 14px;
       font-size: 13px;
       font-weight: 600;
       display: flex;
       align-items: center;
       gap: 10px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-      z-index: 99999;
       border: 1px solid rgba(255, 255, 255, 0.18);
       transition: all 0.2s ease;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      pointer-events: auto;
     }
 
     .toast-pill.error {
@@ -670,6 +689,16 @@
           <span>Staff Accounts</span>
         </button>
 
+        <button class="nav-item" data-tab="tab-customers" onclick="switchAdminTab('tab-customers')">
+          <span class="nav-icon">🧑‍🤝‍🧑</span>
+          <span>Customers &amp; Sessions</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-analytics" onclick="switchAdminTab('tab-analytics')">
+          <span class="nav-icon">📈</span>
+          <span>Business Analytics</span>
+        </button>
+
         <button class="nav-item" data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
           <span class="nav-icon">⚙️</span>
           <span>Settings</span>
@@ -724,7 +753,7 @@
           5 Counters Active
         </div>
         <div class="pill-chip revenue-tag" id="headerRevenuePill">
-          Store Revenue: ₹0.00
+          Demo Volume: ₹0.00
         </div>
 
         <div class="header-clock" id="liveHeaderClock">
@@ -745,14 +774,14 @@
       <!-- 4 Top KPI Cards -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Total Store Revenue Today</div>
+          <div class="kpi-label">Demo Payment Volume</div>
           <div class="kpi-val" id="kpiTotalRevenue" style="color:var(--primary);">₹0.00</div>
-          <div class="kpi-sub">Across all checkout lanes</div>
+          <div class="kpi-sub" id="kpiVolumeBreakdown">Simulated only — Real payments: ₹0.00</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Today's Transactions</div>
           <div class="kpi-val" id="kpiTotalOrders">0</div>
-          <div class="kpi-sub">Completed customer checkouts</div>
+          <div class="kpi-sub" id="kpiPaymentStatusCounts">Pending: 0 • Failed: 0 • Refunded: 0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Open Checkout Counters</div>
@@ -786,6 +815,18 @@
         </div>
       </div>
 
+      <div class="data-table-card" style="margin-bottom:24px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:18px; align-items:center; font-size:12.5px; color:var(--text-muted);" id="opsSummaryStrip">
+        <span>Customers: <strong id="kpiTotalCustomers" style="color:var(--text-main);">0</strong></span>
+        <span>Active Sessions: <strong id="kpiActiveSessions" style="color:var(--text-main);">0</strong></span>
+        <span>Active Carts: <strong id="kpiActiveCarts" style="color:var(--text-main);">0</strong></span>
+        <span>Checkouts: <strong id="kpiCheckoutAttempts" style="color:var(--text-main);">0</strong></span>
+        <span>Being Verified: <strong id="kpiInProgressVerif" style="color:var(--text-main);">0</strong></span>
+        <span>Flagged: <strong id="kpiFlaggedOrders" style="color:var(--red);">0</strong></span>
+        <span>Unassigned Paid: <strong id="kpiUnassignedOrders" style="color:var(--orange);">0</strong></span>
+        <span>Available Staff: <strong id="kpiAvailStaff" style="color:var(--green);">0</strong></span>
+        <span>Low / Out Stock: <strong id="kpiInvAlerts" style="color:var(--orange);">0 / 0</strong></span>
+      </div>
+
       <!-- 5 Counters Live Overview Grid -->
       <div class="data-table-card" style="margin-bottom:24px;">
         <div class="data-table-toolbar">
@@ -801,7 +842,7 @@
               <th>Status</th>
               <th>Queue Load</th>
               <th>Throughput</th>
-              <th>Today's Volume</th>
+              <th>Demo Volume</th>
             </tr>
           </thead>
           <tbody id="overviewCountersTableBody">
@@ -842,20 +883,32 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
         <div>
           <h1 style="font-size:22px; font-weight:800;">Inventory Catalog</h1>
-          <p style="font-size:13px; color:var(--text-muted);">Master supermarket product catalog, barcode mappings, and inventory stock levels.</p>
+          <p style="font-size:13px; color:var(--text-muted);">Master supermarket product catalog, barcode mappings, physical/reserved/available stock, and audit history.</p>
         </div>
-        <button class="btn-action-primary" onclick="openAddProductModal()">
-          ＋ Add New Product
-        </button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-action-secondary" onclick="exportProductsCsv()">⬇ Export CSV</button>
+          <button class="btn-action-secondary" onclick="openImportCsvModal()">⬆ Import CSV</button>
+          <button class="btn-action-primary" onclick="openAddProductModal()">
+            ＋ Add New Product
+          </button>
+        </div>
       </div>
 
       <div class="data-table-card">
         <div class="data-table-toolbar">
           <div style="display:flex; gap:10px; align-items:center; flex:1; flex-wrap:wrap;">
-            <input type="text" id="catalogSearchInput" placeholder="Search product name, barcode..." class="scan-input" style="max-width:280px;" oninput="onCatalogSearchChange()">
+            <input type="text" id="catalogSearchInput" placeholder="Search name or barcode..." class="scan-input" style="min-width:210px; max-width:260px;" oninput="onCatalogSearchChange()">
             <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--text-muted); cursor:pointer;">
               <input type="checkbox" id="catalogLowStockCheck" onchange="loadCatalogData()">
-              <span>Low Stock Alerts Only</span>
+              <span>Low Stock</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--text-muted); cursor:pointer;">
+              <input type="checkbox" id="catalogOutOfStockCheck" onchange="loadCatalogData()">
+              <span>Out of Stock</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--text-muted); cursor:pointer;">
+              <input type="checkbox" id="catalogReservedOnlyCheck" onchange="loadCatalogData()">
+              <span>Reserved Only</span>
             </label>
           </div>
           <button class="btn-action-secondary" onclick="loadCatalogData()">↻ Refresh Catalog</button>
@@ -868,14 +921,55 @@
               <th>Barcode</th>
               <th>Category</th>
               <th>Price (₹)</th>
-              <th style="text-align:center;">Initial</th>
-              <th style="text-align:center;">In Stock</th>
+              <th style="text-align:center;">Physical</th>
+              <th style="text-align:center;">Reserved</th>
+              <th style="text-align:center;">Available</th>
               <th>Stock Status</th>
               <th style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="catalogTableBody">
-            <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:30px;">Loading product catalog...</td></tr>
+            <tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:30px;">Loading product catalog...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-table-card" style="margin-top:20px;">
+        <div class="data-table-toolbar">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div style="font-weight:800; font-size:14px;">Inventory Adjustment History</div>
+            <select id="auditMovementFilter" class="scan-input" style="max-width:200px;" onchange="loadInventoryAuditLogs()">
+              <option value="">All Movement Types</option>
+              <option value="INITIAL_STOCK">INITIAL_STOCK</option>
+              <option value="MANUAL_INCREASE">MANUAL_INCREASE</option>
+              <option value="MANUAL_DECREASE">MANUAL_DECREASE</option>
+              <option value="RESERVATION_CREATED">RESERVATION_CREATED</option>
+              <option value="RESERVATION_EXPIRED">RESERVATION_EXPIRED</option>
+              <option value="SALE_DEDUCTED">SALE_DEDUCTED</option>
+              <option value="SALE_FINALIZED">SALE_FINALIZED</option>
+              <option value="REFUND_RESTORED">REFUND_RESTORED</option>
+              <option value="RECONCILIATION">RECONCILIATION</option>
+              <option value="CSV_IMPORT">CSV_IMPORT</option>
+            </select>
+          </div>
+          <button class="btn-action-secondary" onclick="loadInventoryAuditLogs()">↻ Refresh History</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product / Barcode</th>
+              <th>Movement Type</th>
+              <th>Order #</th>
+              <th>Previous</th>
+              <th>Delta</th>
+              <th>New Stock</th>
+              <th>Reason</th>
+              <th>Actor</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryAuditTableBody">
+            <tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No stock adjustments recorded yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -911,6 +1005,8 @@
               <option value="FLAGGED">Flagged</option>
               <option value="REFUNDED">Refunded</option>
             </select>
+
+            <input type="date" id="adminTxFilterDate" class="scan-input" style="max-width:165px;" onchange="loadTransactionsData()" title="Filter by date">
           </div>
           <button class="btn-action-secondary" onclick="loadTransactionsData()">↻ Reload Ledger</button>
         </div>
@@ -940,13 +1036,76 @@
          TAB 4: COUNTER MANAGEMENT & POS ORCHESTRATION
          ===================================================================== -->
     <section id="tab-counters" class="tab-content">
-      <div style="margin-bottom:20px;">
-        <h1 style="font-size:22px; font-weight:800;">Counter POS Orchestration</h1>
-        <p style="font-size:13px; color:var(--text-muted);">Manage register availability, lane types, and staff assignments.</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+        <div>
+          <h1 style="font-size:22px; font-weight:800;">Counter POS Orchestration</h1>
+          <p style="font-size:13px; color:var(--text-muted);">Manage register states, capacity, workload, and unassigned paid orders.</p>
+        </div>
+        <button class="btn-action-primary" onclick="runOrchestrationRecovery()">↻ Run Recovery</button>
       </div>
 
-      <div id="countersMonitorGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px;">
+      <div id="orchStatusStrip" class="data-table-card" style="padding:12px 16px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; color:var(--text-muted);">
+        Loading orchestration summary...
+      </div>
+
+      <div class="data-table-card" style="margin-bottom:18px;">
+        <div class="data-table-toolbar">
+          <div style="font-weight:800; font-size:14px;">Unassigned Paid Orders</div>
+          <button class="btn-action-secondary" onclick="loadCountersMonitorData()">↻ Refresh</button>
+        </div>
+        <div id="unassignedOrdersContainer" style="padding:14px 16px; font-size:13px; color:var(--text-muted);">No unassigned paid orders.</div>
+      </div>
+
+      <div id="countersMonitorGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:20px;">
         <!-- Dynamically populated -->
+      </div>
+
+      <div class="data-table-card" style="margin-bottom:20px;">
+        <div class="data-table-toolbar">
+          <div style="font-weight:800; font-size:14px;">Staff Operational Metrics (Stored Events)</div>
+          <span style="font-size:12px; color:var(--text-muted);">Per-counter real averages (— when no samples)</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Counter</th>
+              <th>Staff</th>
+              <th>Availability</th>
+              <th>Accepted</th>
+              <th>Completed</th>
+              <th>Avg Verify</th>
+              <th>Avg Wait</th>
+              <th>Flagged</th>
+              <th>Discrepancies</th>
+            </tr>
+          </thead>
+          <tbody id="adminStaffMetricsBody">
+            <tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">Loading metrics...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-table-card">
+        <div class="data-table-toolbar">
+          <div style="font-weight:800; font-size:14px;">Discrepancy History</div>
+          <button class="btn-action-secondary" onclick="loadCountersMonitorData()">↻ Refresh</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Counter</th>
+              <th>Item / Barcode</th>
+              <th>Exp / Act</th>
+              <th>Status</th>
+              <th>Actor / Resolved By</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="adminDiscrepanciesBody">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">No discrepancies recorded.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -978,6 +1137,149 @@
           <tbody id="staffAccountsTableBody">
             <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">Loading staff accounts...</td></tr>
           </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 5B: CUSTOMERS, SHOPPING SESSIONS & ACTIVE CARTS (Stage 3E)
+         ===================================================================== -->
+    <section id="tab-customers" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 style="font-size:22px; font-weight:800;">Customers &amp; Shopping Sessions</h1>
+          <p style="font-size:13px; color:var(--text-muted);">Search registered and guest shoppers, inspect active carts, and review stored timelines.</p>
+        </div>
+        <button class="btn-action-secondary" onclick="loadCustomersTabData()">↻ Refresh</button>
+      </div>
+
+      <div class="kpi-grid" style="margin-bottom:18px;">
+        <div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-val" id="kpiCustTotal">0</div><div class="kpi-sub" id="kpiCustBreakdown">0 registered • 0 guests</div></div>
+        <div class="kpi-card" style="border-left-color:var(--blue);"><div class="kpi-label">Active Sessions</div><div class="kpi-val" id="kpiCustActiveSessions">0</div><div class="kpi-sub">ACTIVE / CHECKOUT</div></div>
+        <div class="kpi-card" style="border-left-color:var(--orange);"><div class="kpi-label">Active Carts</div><div class="kpi-val" id="kpiCustActiveCarts">0</div><div class="kpi-sub">Unsubmitted baskets</div></div>
+        <div class="kpi-card" style="border-left-color:var(--red);"><div class="kpi-label">Abandoned / Expired</div><div class="kpi-val" id="kpiCustEndedSessions">0</div><div class="kpi-sub">Incomplete trips</div></div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+        <button type="button" class="btn-action-primary" id="btnSubCustomers" onclick="switchCustomersSubView('customers')">Customers</button>
+        <button type="button" class="btn-action-secondary" id="btnSubSessions" onclick="switchCustomersSubView('sessions')">Shopping Sessions</button>
+        <button type="button" class="btn-action-secondary" id="btnSubCarts" onclick="switchCustomersSubView('carts')">Active Carts</button>
+        <input type="text" id="custSearchInput" class="scan-input" placeholder="Search name, username, email, phone..." style="max-width:280px; margin-left:auto;" oninput="debouncedLoadCustomers()">
+        <select id="custTypeFilter" class="scan-input" style="max-width:150px;" onchange="loadCustomersTabData()">
+          <option value="all">All Types</option>
+          <option value="registered">Registered</option>
+          <option value="guest">Guests</option>
+        </select>
+        <select id="sessionStatusFilter" class="scan-input" style="max-width:150px; display:none;" onchange="loadCustomersTabData()">
+          <option value="all">All Statuses</option>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="CHECKOUT">CHECKOUT</option>
+          <option value="COMPLETED">COMPLETED</option>
+          <option value="ABANDONED">ABANDONED</option>
+          <option value="EXPIRED">EXPIRED</option>
+        </select>
+      </div>
+
+      <div class="data-table-card" id="adminCustomersTableWrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Contact</th>
+              <th>Sessions</th>
+              <th>Orders / Spend</th>
+              <th>Active Cart</th>
+              <th>Last Activity</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminCustomersTableBody">
+            <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:28px;">Loading customers...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-table-card" id="adminSessionsTableWrap" style="display:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Session Code</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th>Cart Items</th>
+              <th>Linked Order</th>
+              <th>Started</th>
+              <th>Last Activity</th>
+            </tr>
+          </thead>
+          <tbody id="adminSessionsTableBody">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">Loading sessions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-table-card" id="adminCartsTableWrap" style="display:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Cart ID</th>
+              <th>Customer</th>
+              <th>Session</th>
+              <th>Items</th>
+              <th>Est. Total</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody id="adminCartsTableBody">
+            <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">Loading active carts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 5C: BUSINESS ANALYTICS (Stage 5H)
+         ===================================================================== -->
+    <section id="tab-analytics" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 style="font-size:22px; font-weight:800;">Business &amp; Operational Analytics</h1>
+          <p style="font-size:13px; color:var(--text-muted);">Backend-derived metrics from stored records. Demo payment totals are separated from real revenue (₹0.00).</p>
+        </div>
+        <button class="btn-action-secondary" onclick="loadBusinessAnalyticsData()">↻ Refresh Analytics</button>
+      </div>
+
+      <div class="kpi-grid" style="margin-bottom:20px;">
+        <div class="kpi-card"><div class="kpi-label">Cleared Orders</div><div class="kpi-val" id="baClearedOrders" style="color:var(--green);">0</div><div class="kpi-sub" id="baCheckoutSub">0 checkouts • 0 refunded</div></div>
+        <div class="kpi-card"><div class="kpi-label">Demo Payment Totals</div><div class="kpi-val" id="baDemoVolume" style="color:var(--primary);">₹0.00</div><div class="kpi-sub">Simulation only — Real revenue: ₹0.00</div></div>
+        <div class="kpi-card" style="border-left-color:var(--blue);"><div class="kpi-label">Avg Basket Value</div><div class="kpi-val" id="baAvgBasket">—</div><div class="kpi-sub">Settled non-cancelled orders</div></div>
+        <div class="kpi-card" style="border-left-color:#7C3AED;"><div class="kpi-label">Avg Verify / Wait</div><div class="kpi-val" id="baVerifyWait" style="font-size:20px;">— / —</div><div class="kpi-sub">Server-computed timestamps</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:20px;">
+        <div class="data-table-card">
+          <div class="data-table-toolbar"><div style="font-weight:800; font-size:14px;">Top Products Sold</div></div>
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Units</th><th>Demo Sales</th></tr></thead>
+            <tbody id="baTopProductsBody"><tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:20px;">No sales yet.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="data-table-card">
+          <div class="data-table-toolbar"><div style="font-weight:800; font-size:14px;">Daily Order Breakdown</div></div>
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Orders</th><th>Cleared</th><th>Demo Vol</th></tr></thead>
+            <tbody id="baDailyOrdersBody"><tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No orders yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-table-card">
+        <div class="data-table-toolbar"><div style="font-weight:800; font-size:14px;">Inventory Alerts</div><span id="baInvSummary" style="font-size:12px; color:var(--text-muted);">0 low • 0 out</span></div>
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Barcode</th><th>Stock</th><th>Status</th></tr></thead>
+          <tbody id="baInventoryAlertsBody"><tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">All active products adequately stocked.</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -1114,6 +1416,110 @@
         <div class="modal-footer">
           <button type="button" class="btn-action-secondary" onclick="closeEditProductModal()">Cancel</button>
           <button type="submit" class="btn-action-primary">Update Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2B: ADJUST PRODUCT STOCK WITH REASON -->
+  <div class="modal-overlay" id="adjustStockModal">
+    <div class="modal-dialog" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="adjustStockTitle">Adjust Stock</h3>
+        <button type="button" onclick="closeAdjustStockModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <form onsubmit="handleAdjustStockSubmit(event)">
+        <input type="hidden" id="adjustStockBarcode">
+        <div class="modal-body">
+          <div id="adjustStockCurrentInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">New Stock Quantity (cannot be negative)</label>
+            <input type="number" min="0" id="adjustStockNewQty" class="scan-input" required>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Adjustment Reason (required, min 3 chars)</label>
+            <input type="text" id="adjustStockReason" class="scan-input" placeholder="e.g. Restock delivery / Damaged unit" required minlength="3">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-action-secondary" onclick="closeAdjustStockModal()">Cancel</button>
+          <button type="submit" class="btn-action-primary">Save Stock Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2C: RECONCILE SHELF STOCK -->
+  <div class="modal-overlay" id="reconcileStockModal">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="reconcileStockTitle">Reconcile Stock</h3>
+        <button type="button" onclick="closeReconcileStockModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <form onsubmit="handleReconcileStockSubmit(event)">
+        <input type="hidden" id="reconcileStockBarcode">
+        <input type="hidden" id="reconcileExpectedStock">
+        <div class="modal-body">
+          <div id="reconcileStockInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
+          <div id="reconcileStockError" style="display:none; background:rgba(220,38,38,0.12); border:1px solid #DC2626; color:#B91C1C; padding:8px 10px; border-radius:6px; font-size:12.5px; margin-bottom:12px;"></div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Observed Physical Shelf Count</label>
+            <input type="number" min="0" id="reconcileObservedQty" class="scan-input" required>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Audit / Reconciliation Reason (min 3 chars)</label>
+            <input type="text" id="reconcileReason" class="scan-input" placeholder="e.g. Evening shelf count audit" required minlength="3">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-action-secondary" onclick="closeReconcileStockModal()">Cancel</button>
+          <button type="submit" class="btn-action-primary" id="btnSubmitReconcile">Submit Reconciliation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2D: PRODUCT STOCK & PRICE HISTORY -->
+  <div class="modal-overlay" id="productHistoryModal">
+    <div class="modal-dialog" style="max-width:780px; width:94vw;">
+      <div class="modal-header">
+        <h3 id="productHistoryTitle">Product History</h3>
+        <button type="button" onclick="closeProductHistoryModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body" id="productHistoryBody" style="max-height:70vh; overflow-y:auto;"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-action-secondary" onclick="closeProductHistoryModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2E: CSV IMPORT -->
+  <div class="modal-overlay" id="importCsvModal">
+    <div class="modal-dialog" style="max-width:600px; width:94vw;">
+      <div class="modal-header">
+        <h3>Import Products from CSV</h3>
+        <button type="button" onclick="closeImportCsvModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <form onsubmit="handleImportCsvSubmit(event)">
+        <div class="modal-body">
+          <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+            Required columns: <code>barcode,name,price,stock_qty</code> (also accepts <code>available_stock</code>). Optional: <code>category,icon,is_active</code>. All rows are validated before anything is written.
+          </p>
+          <div style="margin-bottom:10px;">
+            <input type="file" id="importCsvFile" accept=".csv,text/csv" onchange="loadCsvFileIntoTextarea(event)" class="scan-input">
+          </div>
+          <div style="margin-bottom:10px;">
+            <textarea id="importCsvTextarea" class="scan-input" rows="7" placeholder="barcode,name,price,stock_qty,category,icon,is_active" style="font-family:var(--font-mono); font-size:12px; width:100%; resize:vertical;" required></textarea>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-muted); cursor:pointer; margin-bottom:10px;">
+            <input type="checkbox" id="importCsvConfirmUpdates">
+            <span>Confirm updates to existing products (price / stock / status)</span>
+          </label>
+          <div id="importCsvResult" style="display:none; padding:10px; border-radius:6px; font-size:12.5px;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-action-secondary" onclick="closeImportCsvModal()">Cancel</button>
+          <button type="submit" class="btn-action-primary" id="btnSubmitImportCsv">Validate &amp; Import CSV</button>
         </div>
       </form>
     </div>
@@ -1301,6 +1707,20 @@
     </div>
   </div>
 
+  <!-- MODAL 5B: CUSTOMER DETAIL & STORED TIMELINE -->
+  <div class="modal-overlay" id="adminCustomerModal">
+    <div class="modal-dialog" style="max-width:720px; width:94vw;">
+      <div class="modal-header">
+        <h3 id="adminCustomerModalTitle">Customer Details</h3>
+        <button type="button" onclick="closeAdminCustomerModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body" id="adminCustomerModalBody" style="max-height:70vh; overflow-y:auto;"></div>
+      <div class="modal-footer">
+        <button class="btn-action-secondary" onclick="closeAdminCustomerModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL 6: ADMIN LOGIN MODAL (AUTHENTIC SHOPFAST DARK THEME) -->
   <div class="modal-overlay" id="adminLoginModal" style="display:none; background:rgba(7, 13, 30, 0.95);">
     <div class="login-card" style="max-width:440px;">
@@ -1388,10 +1808,14 @@
     };
 
     function showToast(msg, isError = false) {
-      let toast = document.createElement('div');
+      const container = document.getElementById('toastContainer') || document.body;
+      while (container.id === 'toastContainer' && container.children.length >= 4) {
+        container.firstElementChild.remove();
+      }
+      const toast = document.createElement('div');
       toast.className = 'toast-pill' + (isError ? ' error' : '');
-      toast.innerHTML = (isError ? '⚠️ ' : '⚡ ') + msg;
-      document.body.appendChild(toast);
+      toast.innerHTML = (isError ? '⚠️ ' : '⚡ ') + escHtml(msg);
+      container.appendChild(toast);
       setTimeout(() => { toast.remove(); }, 3500);
     }
 
@@ -1448,6 +1872,8 @@
       if (tabId === 'tab-transactions') loadTransactionsData();
       if (tabId === 'tab-counters') loadCountersMonitorData();
       if (tabId === 'tab-staff') loadStaffManagementData();
+      if (tabId === 'tab-customers') loadCustomersTabData();
+      if (tabId === 'tab-analytics') loadBusinessAnalyticsData();
     }
 
     // Boot
@@ -1524,15 +1950,28 @@
 
     function handleAdminWsMessage(msg) {
       if (!msg) return;
-      if (msg.event === 'NEW_TRANSACTION' || msg.event === 'NEW_ORDER_ASSIGNED') {
+      if (msg.event === 'NEW_TRANSACTION' || msg.event === 'NEW_ORDER_ASSIGNED' || msg.event === 'COUNTER_ASSIGNED' || msg.event === 'ORDER_ASSIGNED' || msg.event === 'ORDER_REASSIGNED' || msg.event === 'ORDER_UNASSIGNED' || msg.event === 'ORDER_ACCEPTED' || msg.event === 'ORDER_QUEUED' || msg.event === 'STAFF_AVAILABILITY_CHANGED' || msg.event === 'COUNTER_CAPACITY_CHANGED' || msg.event === 'PAYMENT_CREATED' || msg.event === 'PAYMENT_SUCCEEDED' || msg.event === 'ORDER_PAYMENT_UPDATED' || msg.event === 'ORDER_FLAGGED' || msg.event === 'DISCREPANCY_DETECTED' || msg.event === 'DISCREPANCY_RESOLVED' || msg.event === 'UNASSIGNED_ORDER_ALERT') {
         const ord = msg.data?.order_number ? `#${msg.data.order_number}` : '';
         const cntr = msg.data?.counter_number || msg.data?.assigned_counter_number || '--';
-        showToast(`⚡ Live: Order ${ord} registered at Counter ${cntr}`);
+        if (msg.event === 'PAYMENT_SUCCEEDED') {
+          showToast(`🧪 Demo payment ${msg.data?.payment_reference || ''} succeeded for ${ord}`);
+        } else if (msg.event === 'UNASSIGNED_ORDER_ALERT') {
+          showToast(`⚠️ Paid order ${ord} has no active counter — action required`, true);
+        } else if (msg.event === 'ORDER_REASSIGNED') {
+          showToast(`⇄ Order ${ord} reassigned to Counter ${cntr}`);
+        } else if (msg.event === 'ORDER_FLAGGED') {
+          showToast(`⚠️ Order ${ord} flagged at Counter ${cntr}`, true);
+        } else if (msg.event === 'NEW_ORDER_ASSIGNED') {
+          showToast(`⚡ Live: Order ${ord} registered at Counter ${cntr}`);
+        }
         loadOverviewData();
         if (document.getElementById('tab-transactions')?.classList.contains('active')) {
           loadTransactionsData();
         }
-      } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_VERIFIED') {
+        if (document.getElementById('tab-counters')?.classList.contains('active')) {
+          loadCountersMonitorData();
+        }
+      } else if (msg.event === 'ORDER_CLEARED_RELEASED' || msg.event === 'ORDER_CLEARED' || msg.event === 'ORDER_VERIFIED') {
         const ord = msg.data?.order_number ? `#${msg.data.order_number}` : '';
         const cntr = msg.data?.counter_number || '--';
         showToast(`✓ Live: Order ${ord} cleared at Counter ${cntr}`);
@@ -1564,28 +2003,55 @@
     async function loadOverviewData() {
       try {
         const data = await apiRequest('/api/v1/admin/analytics');
-        document.getElementById('kpiTotalRevenue').textContent = `₹${data.total_revenue.toFixed(2)}`;
-        document.getElementById('headerRevenuePill').textContent = `Store Revenue: ₹${data.total_revenue.toFixed(2)}`;
+        const demoVol = data.demo_payment_volume != null ? data.demo_payment_volume : data.total_revenue;
+        const realVol = data.real_payment_volume != null ? data.real_payment_volume : 0;
+        document.getElementById('kpiTotalRevenue').textContent = `₹${demoVol.toFixed(2)}`;
+        document.getElementById('headerRevenuePill').textContent = `Demo Volume: ₹${demoVol.toFixed(2)}`;
+        const vb = document.getElementById('kpiVolumeBreakdown');
+        if (vb) vb.textContent = `Simulated only — Real payments: ₹${realVol.toFixed(2)}`;
+        const psc = document.getElementById('kpiPaymentStatusCounts');
+        if (psc) psc.textContent = `Pending: ${data.pending_payments_count || 0} • Failed: ${data.failed_payments_count || 0} • Refunded: ${data.refunded_payments_count || 0}`;
         document.getElementById('kpiTotalOrders').textContent = data.today_orders_count;
-        document.getElementById('kpiOpenCounters').textContent = `${data.open_counters_count || 5} / 5`;
+        document.getElementById('kpiOpenCounters').textContent = `${data.open_counters_count ?? 0} / ${(data.open_counters_count ?? 0) + (data.closed_counters_count ?? 0)}`;
         document.getElementById('kpiActiveStaff').textContent = data.active_staff_count || 0;
         document.getElementById('kpiPendingVerif').textContent = data.pending_verifications_count || 0;
         document.getElementById('kpiVerifiedToday').textContent = data.today_verified_count || 0;
         document.getElementById('kpiStoreQueue').textContent = data.active_queue_length || 0;
-        document.getElementById('kpiAvgDuration').textContent = `${data.avg_verification_seconds || 17}s`;
+        document.getElementById('kpiAvgDuration').textContent = (data.today_verified_count > 0 && data.avg_verification_seconds != null) ? `${data.avg_verification_seconds}s` : '—';
+        apiRequest('/api/v1/admin/business-analytics').then(ba => {
+          if (!ba) return;
+          const as = document.getElementById('kpiActiveSessions');
+          const avs = document.getElementById('kpiAvailStaff');
+          const inv = document.getElementById('kpiInvAlerts');
+          if (as) as.textContent = ba.active_sessions ?? 0;
+          if (avs) avs.textContent = ba.available_staff ?? 0;
+          if (inv) inv.textContent = `${ba.inventory_alerts?.low_stock_count ?? 0} / ${ba.inventory_alerts?.out_of_stock_count ?? 0}`;
+        }).catch(() => {});
+        const tcEl = document.getElementById('kpiTotalCustomers');
+        const acEl = document.getElementById('kpiActiveCarts');
+        const caEl = document.getElementById('kpiCheckoutAttempts');
+        const ipEl = document.getElementById('kpiInProgressVerif');
+        const flEl = document.getElementById('kpiFlaggedOrders');
+        const unEl = document.getElementById('kpiUnassignedOrders');
+        if (tcEl) tcEl.textContent = data.total_customers_count || 0;
+        if (acEl) acEl.textContent = data.active_carts_count || 0;
+        if (caEl) caEl.textContent = data.checkout_attempts_count || 0;
+        if (ipEl) ipEl.textContent = data.in_progress_verifications_count || 0;
+        if (flEl) flEl.textContent = data.flagged_discrepancies_count || 0;
+        if (unEl) unEl.textContent = data.unassigned_orders_count || 0;
 
         // Render counters
         const cTbody = document.getElementById('overviewCountersTableBody');
         if (data.counters_overview && data.counters_overview.length > 0) {
           cTbody.innerHTML = data.counters_overview.map(c => `
             <tr>
-              <td><strong style="font-family:var(--font-mono); color:var(--primary);">Counter ${c.counter_number}</strong></td>
-              <td>${c.name}</td>
+              <td><strong style="font-family:var(--font-mono); color:var(--primary);">Counter ${escHtml(c.counter_number)}</strong></td>
+              <td>${escHtml(c.name)}</td>
               <td><span style="font-size:12px; font-weight:700;">${c.is_express ? '⚡ Express' : '🛒 Standard'}</span></td>
               <td><span class="status-badge ${c.is_active ? 'open' : 'closed'}">${c.is_active ? 'OPEN' : 'CLOSED'}</span></td>
               <td>${c.waiting_orders || 0} waiting</td>
               <td style="font-family:var(--font-mono); font-size:12px;">${c.avg_throughput || 0} items/min</td>
-              <td><strong style="font-family:var(--font-mono);">₹${c.counter_revenue.toFixed(2)}</strong></td>
+              <td><strong style="font-family:var(--font-mono);">₹${Number(c.counter_revenue || 0).toFixed(2)}</strong></td>
             </tr>
           `).join('');
         }
@@ -1595,12 +2061,12 @@
         if (data.recent_activity && data.recent_activity.length > 0) {
           txTbody.innerHTML = data.recent_activity.map(t => `
             <tr>
-              <td><strong style="font-family:var(--font-mono);">#${t.order_number}</strong></td>
-              <td>${t.customer_identifier || 'Walk-in'}</td>
-              <td>Counter ${t.assigned_counter_number || '--'}</td>
-              <td>${t.items_count} items</td>
-              <td><strong style="font-family:var(--font-mono); color:var(--primary);">₹${t.total_amount.toFixed(2)}</strong></td>
-              <td><span class="status-badge ${t.verification_status.toLowerCase()}">${t.verification_status}</span></td>
+              <td><strong style="font-family:var(--font-mono);">#${escHtml(t.order_number)}</strong></td>
+              <td>${escHtml(t.customer_identifier || 'Walk-in')}</td>
+              <td>Counter ${escHtml(t.assigned_counter_number || '--')}</td>
+              <td>${t.items_count} ${t.items_count === 1 ? 'item' : 'items'}</td>
+              <td><strong style="font-family:var(--font-mono); color:var(--primary);">₹${Number(t.total_amount || 0).toFixed(2)}</strong><div style="font-size:10px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(t.payment_mode || 'DEMO')} · ${escHtml(t.payment_status)}${t.payment_reference ? ' · ' + escHtml(t.payment_reference) : ''}</div></td>
+              <td><span class="status-badge ${escHtml(String(t.verification_status || '').toLowerCase())}">${escHtml(t.verification_status)}</span></td>
               <td style="font-size:12px; color:var(--text-muted);">${new Date(t.created_at).toLocaleTimeString()}</td>
             </tr>
           `).join('');
@@ -1621,47 +2087,355 @@
     async function loadCatalogData() {
       const search = document.getElementById('catalogSearchInput').value.trim();
       const lowStock = document.getElementById('catalogLowStockCheck').checked;
+      const outOfStock = document.getElementById('catalogOutOfStockCheck')?.checked || false;
+      const reservedOnly = document.getElementById('catalogReservedOnlyCheck')?.checked || false;
       const tbody = document.getElementById('catalogTableBody');
 
-      let url = `/api/v1/admin/products?limit=100`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (lowStock) url += `&low_stock=true`;
+      let url = `/api/v1/admin/products/inventory-summary`;
+      const params = [];
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      if (lowStock) params.push(`low_stock=true`);
+      if (outOfStock) params.push(`out_of_stock=true`);
+      if (reservedOnly) params.push(`reserved_only=true`);
+      if (params.length) url += `?${params.join('&')}`;
 
       try {
         const products = await apiRequest(url);
         state.catalogCache = products;
+        loadInventoryAuditLogs();
         if (!products || products.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:30px;">No products found matching filters.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:30px;">No products found matching filters.</td></tr>';
           return;
         }
 
         tbody.innerHTML = products.map(p => {
+          const avail = p.available_stock != null ? p.available_stock : p.stock_qty;
+          const resv = p.reserved_stock || 0;
+          const phys = p.physical_stock != null ? p.physical_stock : (avail + resv);
+          const thr = p.low_stock_threshold != null ? p.low_stock_threshold : 10;
           let stockStatusBadge = '<span class="status-badge verified">In Stock</span>';
-          if (p.stock_qty <= 0) stockStatusBadge = '<span class="status-badge flagged">Out of Stock</span>';
-          else if (p.stock_qty <= 10) stockStatusBadge = '<span class="status-badge pending">Low Stock</span>';
+          if (!p.is_active) stockStatusBadge = '<span class="status-badge closed">Inactive</span>';
+          else if (avail <= 0) stockStatusBadge = '<span class="status-badge flagged">Out of Stock</span>';
+          else if (avail <= thr) stockStatusBadge = '<span class="status-badge pending">Low Stock</span>';
+          const bcArg = escHtml(p.barcode);
 
           return `
             <tr>
               <td>
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="font-size:20px;">${p.icon || '📦'}</span>
-                  <span style="font-weight:700;">${p.name}</span>
+                  <span style="font-size:20px;">${escHtml(p.icon || '📦')}</span>
+                  <span style="font-weight:700;">${escHtml(p.name)}</span>
                 </div>
               </td>
-              <td><code style="font-family:var(--font-mono); font-size:12px; background:var(--surface-subtle); padding:2px 6px; border-radius:4px;">${p.barcode}</code></td>
-              <td>${p.category || 'General'}</td>
-              <td><strong style="font-family:var(--font-mono);">₹${p.price.toFixed(2)}</strong></td>
-              <td style="text-align:center; color:var(--text-muted);">${p.initial_stock_qty || 100}</td>
-              <td style="text-align:center;"><strong style="font-family:var(--font-mono);">${p.stock_qty}</strong></td>
+              <td><code style="font-family:var(--font-mono); font-size:12px; background:var(--surface-subtle); padding:2px 6px; border-radius:4px;">${bcArg}</code></td>
+              <td>${escHtml(p.category || 'General')}</td>
+              <td><strong style="font-family:var(--font-mono);">₹${Number(p.price).toFixed(2)}</strong></td>
+              <td style="text-align:center; font-family:var(--font-mono);">${phys}</td>
+              <td style="text-align:center; font-family:var(--font-mono); color:${resv > 0 ? 'var(--orange)' : 'var(--text-muted)'}; font-weight:${resv > 0 ? '700' : '400'};">${resv}</td>
+              <td style="text-align:center;"><strong style="font-family:var(--font-mono);">${avail}</strong></td>
               <td>${stockStatusBadge}</td>
-              <td style="text-align:right;">
-                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openEditProductModal('${p.barcode}')">Edit</button>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="btn-action-secondary" style="font-size:11px; padding:3px 6px;" onclick="openEditProductModal('${bcArg}')">Edit</button>
+                <button class="btn-action-secondary" style="font-size:11px; padding:3px 6px;" onclick="openAdjustStockModal('${bcArg}')">Stock</button>
+                <button class="btn-action-secondary" style="font-size:11px; padding:3px 6px;" onclick="openReconcileStockModal('${bcArg}')">Reconcile</button>
+                <button class="btn-action-secondary" style="font-size:11px; padding:3px 6px;" onclick="openProductHistoryModal('${bcArg}')">History</button>
+                <button class="btn-action-secondary" style="font-size:11px; padding:3px 6px; color:${p.is_active ? 'var(--red)' : 'var(--green)'};" onclick="toggleProductActive('${bcArg}', ${p.is_active ? 'false' : 'true'})">${p.is_active ? 'Deactivate' : 'Activate'}</button>
               </td>
             </tr>
           `;
         }).join('');
       } catch (err) {
         console.warn('Catalog load error:', err);
+      }
+    }
+
+    let currentAdjustIdempKey = null;
+    function openAdjustStockModal(barcode) {
+      const prod = state.catalogCache.find(p => p.barcode === barcode);
+      if (!prod) return;
+      const avail = prod.available_stock != null ? prod.available_stock : prod.stock_qty;
+      const resv = prod.reserved_stock || 0;
+      const phys = prod.physical_stock != null ? prod.physical_stock : (avail + resv);
+      currentAdjustIdempKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `adj-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      document.getElementById('adjustStockBarcode').value = prod.barcode;
+      document.getElementById('adjustStockTitle').textContent = `Adjust Stock — ${prod.name}`;
+      document.getElementById('adjustStockCurrentInfo').textContent = `Barcode: ${prod.barcode} · Physical: ${phys} · Reserved: ${resv} · Available: ${avail}`;
+      document.getElementById('adjustStockNewQty').value = avail;
+      document.getElementById('adjustStockReason').value = '';
+      document.getElementById('adjustStockModal').style.display = 'flex';
+    }
+    function closeAdjustStockModal() { document.getElementById('adjustStockModal').style.display = 'none'; }
+
+    async function handleAdjustStockSubmit(e) {
+      e.preventDefault();
+      const barcode = document.getElementById('adjustStockBarcode').value;
+      const new_stock = parseInt(document.getElementById('adjustStockNewQty').value, 10);
+      const reason = document.getElementById('adjustStockReason').value.trim();
+      try {
+        await apiRequest(`/api/v1/admin/products/${encodeURIComponent(barcode)}/adjust-stock`, {
+          method: 'POST',
+          body: JSON.stringify({ new_stock, reason, idempotency_key: currentAdjustIdempKey })
+        });
+        showToast(`Stock updated for ${barcode}`);
+        closeAdjustStockModal();
+        loadCatalogData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openReconcileStockModal(barcode) {
+      const prod = state.catalogCache.find(p => p.barcode === barcode);
+      if (!prod) return;
+      const avail = prod.available_stock != null ? prod.available_stock : prod.stock_qty;
+      const resv = prod.reserved_stock || 0;
+      const phys = prod.physical_stock != null ? prod.physical_stock : (avail + resv);
+      document.getElementById('reconcileStockBarcode').value = prod.barcode;
+      document.getElementById('reconcileExpectedStock').value = avail;
+      document.getElementById('reconcileStockTitle').textContent = `Reconcile Stock — ${prod.name}`;
+      document.getElementById('reconcileStockInfo').textContent = `Barcode: ${prod.barcode} · Physical: ${phys} · Reserved: ${resv} · Available: ${avail}`;
+      document.getElementById('reconcileObservedQty').value = avail;
+      document.getElementById('reconcileReason').value = '';
+      const errEl = document.getElementById('reconcileStockError');
+      if (resv > 0) {
+        errEl.textContent = `${resv} unit(s) are currently held in active unpaid reservations. Reconciliation is blocked until payment or expiry.`;
+        errEl.style.display = 'block';
+      } else {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+      }
+      document.getElementById('reconcileStockModal').style.display = 'flex';
+    }
+    function closeReconcileStockModal() { document.getElementById('reconcileStockModal').style.display = 'none'; }
+
+    async function handleReconcileStockSubmit(e) {
+      e.preventDefault();
+      const barcode = document.getElementById('reconcileStockBarcode').value;
+      const observed_physical_stock = parseInt(document.getElementById('reconcileObservedQty').value, 10);
+      const expected_current_stock = parseInt(document.getElementById('reconcileExpectedStock').value, 10);
+      const reason = document.getElementById('reconcileReason').value.trim();
+      const errEl = document.getElementById('reconcileStockError');
+      errEl.style.display = 'none';
+      try {
+        const res = await apiRequest(`/api/v1/admin/products/${encodeURIComponent(barcode)}/reconcile`, {
+          method: 'POST',
+          body: JSON.stringify({ observed_physical_stock, expected_current_stock, reason })
+        });
+        showToast(`Reconciled ${barcode} (diff: ${res.discrepancy >= 0 ? '+' : ''}${res.discrepancy})`);
+        closeReconcileStockModal();
+        loadCatalogData();
+      } catch (err) {
+        errEl.textContent = err.message || 'Reconciliation failed.';
+        errEl.style.display = 'block';
+        showToast(err.message || 'Reconciliation failed.', true);
+      }
+    }
+
+    async function openProductHistoryModal(barcode) {
+      const modal = document.getElementById('productHistoryModal');
+      const body = document.getElementById('productHistoryBody');
+      document.getElementById('productHistoryTitle').textContent = `Product History — ${barcode}`;
+      body.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-muted);">Loading stock &amp; price history...</div>';
+      modal.style.display = 'flex';
+      try {
+        const d = await apiRequest(`/api/v1/admin/products/${encodeURIComponent(barcode)}/history`);
+        document.getElementById('productHistoryTitle').textContent = `History — ${d.name} (${d.barcode})`;
+        const movRows = !d.stock_movements || d.stock_movements.length === 0
+          ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">No stock movements recorded.</td></tr>'
+          : d.stock_movements.map(r => `
+            <tr>
+              <td><span class="status-badge pending" style="font-size:10.5px;">${escHtml(r.movement_type || 'MANUAL_ADJUSTMENT')}</span></td>
+              <td style="font-family:var(--font-mono); font-size:12px;">${r.order_number ? '#' + escHtml(r.order_number) : '—'}</td>
+              <td style="font-family:var(--font-mono);">${r.previous_stock}</td>
+              <td style="font-family:var(--font-mono); font-weight:700; color:${r.delta >= 0 ? 'var(--green)' : 'var(--red)'};">${r.delta >= 0 ? '+' : ''}${r.delta}</td>
+              <td style="font-family:var(--font-mono); font-weight:700;">${r.new_stock}</td>
+              <td style="font-size:12px;">${escHtml(r.reason)}</td>
+              <td style="font-size:11.5px; color:var(--text-muted);">${escHtml(r.actor_username)}<br>${fmtTs(r.created_at)}</td>
+            </tr>`).join('');
+        const priceRows = !d.price_history || d.price_history.length === 0
+          ? '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">No price changes recorded.</td></tr>'
+          : d.price_history.map(p => `
+            <tr>
+              <td style="font-family:var(--font-mono);">₹${Number(p.previous_price).toFixed(2)}</td>
+              <td style="font-family:var(--font-mono); font-weight:700;">₹${Number(p.new_price).toFixed(2)}</td>
+              <td style="font-size:12px;">${escHtml(p.reason)}</td>
+              <td style="font-size:12px;">${escHtml(p.actor_username)}</td>
+              <td style="font-size:11.5px; color:var(--text-muted);">${fmtTs(p.created_at)}</td>
+            </tr>`).join('');
+        body.innerHTML = `
+          <h4 style="font-size:13.5px; margin:4px 0 8px;">Stock Movement Ledger (${d.stock_movements.length})</h4>
+          <table class="data-table" style="margin-bottom:18px;">
+            <thead><tr><th>Type</th><th>Order #</th><th>Prev</th><th>Delta</th><th>New</th><th>Reason</th><th>Actor / Time</th></tr></thead>
+            <tbody>${movRows}</tbody>
+          </table>
+          <h4 style="font-size:13.5px; margin:4px 0 8px;">Price Change History (${d.price_history.length})</h4>
+          <table class="data-table">
+            <thead><tr><th>Previous Price</th><th>New Price</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead>
+            <tbody>${priceRows}</tbody>
+          </table>`;
+      } catch (err) {
+        body.innerHTML = `<div style="color:#B91C1C; padding:16px;">${escHtml(err.message || 'Failed to load history.')}</div>`;
+      }
+    }
+    function closeProductHistoryModal() { document.getElementById('productHistoryModal').style.display = 'none'; }
+
+    async function exportProductsCsv() {
+      try {
+        const res = await fetch('/api/v1/admin/products/export-csv', {
+          headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        });
+        if (!res.ok) throw new Error(`Export failed (${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'shopfast_products.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported shopfast_products.csv');
+      } catch (err) {
+        showToast(err.message || 'CSV export failed', true);
+      }
+    }
+
+    function openImportCsvModal() {
+      document.getElementById('importCsvFile').value = '';
+      document.getElementById('importCsvTextarea').value = '';
+      document.getElementById('importCsvConfirmUpdates').checked = false;
+      const resEl = document.getElementById('importCsvResult');
+      resEl.style.display = 'none';
+      resEl.innerHTML = '';
+      document.getElementById('importCsvModal').style.display = 'flex';
+    }
+    function closeImportCsvModal() { document.getElementById('importCsvModal').style.display = 'none'; }
+
+    function loadCsvFileIntoTextarea(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById('importCsvTextarea').value = String(reader.result || ''); };
+      reader.readAsText(file);
+    }
+
+    async function handleImportCsvSubmit(e) {
+      e.preventDefault();
+      const csv_text = document.getElementById('importCsvTextarea').value.trim();
+      const confirm_updates = document.getElementById('importCsvConfirmUpdates').checked;
+      const resEl = document.getElementById('importCsvResult');
+      resEl.style.display = 'none';
+      try {
+        const res = await fetch('/api/v1/admin/products/import-csv', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+          },
+          body: JSON.stringify({ csv_text, confirm_updates })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const det = data.detail;
+          resEl.style.display = 'block';
+          resEl.style.background = 'rgba(220,38,38,0.12)';
+          resEl.style.border = '1px solid #DC2626';
+          resEl.style.color = '#B91C1C';
+          if (det && typeof det === 'object') {
+            let html = `<strong>${escHtml(det.message || 'CSV import failed.')}</strong>`;
+            if (Array.isArray(det.errors) && det.errors.length) {
+              html += '<ul style="margin:6px 0 0 18px; padding:0;">' + det.errors.map(x => `<li>Row ${escHtml(x.row)} (${escHtml(x.barcode || 'no barcode')}): ${escHtml(x.error)}</li>`).join('') + '</ul>';
+            }
+            if (Array.isArray(det.existing_barcodes) && det.existing_barcodes.length) {
+              html += `<div style="margin-top:6px;">Existing barcodes: <code>${escHtml(det.existing_barcodes.join(', '))}</code></div>`;
+            }
+            resEl.innerHTML = html;
+          } else {
+            resEl.textContent = typeof det === 'string' ? det : `Import failed (${res.status})`;
+          }
+          showToast('CSV import rejected — check details in modal.', true);
+          return;
+        }
+        resEl.style.display = 'block';
+        resEl.style.background = 'rgba(22,163,74,0.12)';
+        resEl.style.border = '1px solid #16A34A';
+        resEl.style.color = '#15803D';
+        resEl.textContent = `Imported cleanly: ${data.created} created, ${data.updated} updated.`;
+        showToast(`CSV imported: ${data.created} created, ${data.updated} updated`);
+        loadCatalogData();
+      } catch (err) {
+        resEl.style.display = 'block';
+        resEl.style.background = 'rgba(220,38,38,0.12)';
+        resEl.style.border = '1px solid #DC2626';
+        resEl.style.color = '#B91C1C';
+        resEl.textContent = err.message || 'CSV import error.';
+      }
+    }
+
+    async function toggleProductActive(barcode, nextActive) {
+      if (!nextActive && !confirm(`Deactivate product ${barcode}? Customers will no longer be able to scan it.`)) return;
+      try {
+        await apiRequest(`/api/v1/admin/products/${encodeURIComponent(barcode)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ is_active: nextActive })
+        });
+        showToast(`Product ${nextActive ? 'activated' : 'deactivated'}.`);
+        loadCatalogData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function loadInventoryAuditLogs() {
+      const tbody = document.getElementById('inventoryAuditTableBody');
+      if (!tbody) return;
+      const mv = document.getElementById('auditMovementFilter')?.value || '';
+      let url = '/api/v1/admin/inventory/audit-logs?limit=50';
+      if (mv) url += `&movement_type=${encodeURIComponent(mv)}`;
+      try {
+        const rows = await apiRequest(url);
+        tbody.innerHTML = (!rows || rows.length === 0)
+          ? '<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No stock adjustments recorded yet.</td></tr>'
+          : rows.map(r => `
+            <tr>
+              <td><b>${escHtml(r.product_name)}</b><div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(r.barcode)}</div></td>
+              <td><span class="status-badge pending" style="font-size:10.5px;">${escHtml(r.movement_type || 'MANUAL_ADJUSTMENT')}</span></td>
+              <td style="font-family:var(--font-mono); font-size:12px;">${r.order_number ? '#' + escHtml(r.order_number) : '—'}</td>
+              <td style="font-family:var(--font-mono);">${r.previous_stock}</td>
+              <td style="font-family:var(--font-mono); font-weight:700; color:${r.delta >= 0 ? 'var(--green)' : 'var(--red)'};">${r.delta >= 0 ? '+' : ''}${r.delta}</td>
+              <td style="font-family:var(--font-mono); font-weight:700;">${r.new_stock}</td>
+              <td style="font-size:12px;">${escHtml(r.reason)}</td>
+              <td style="font-size:12px;">${escHtml(r.actor_username)}</td>
+              <td style="font-size:12px; color:var(--text-muted);">${fmtTs(r.created_at)}</td>
+            </tr>`).join('');
+      } catch (_) {}
+    }
+
+    async function loadBusinessAnalyticsData() {
+      try {
+        const ba = await apiRequest('/api/v1/admin/business-analytics');
+        document.getElementById('baClearedOrders').textContent = ba.cleared_orders_count;
+        document.getElementById('baCheckoutSub').textContent = `${ba.checkout_attempts} checkouts • ${ba.refunded_orders_count} refunded • ${ba.failed_payments_count} failed`;
+        document.getElementById('baDemoVolume').textContent = `₹${Number(ba.demo_payment_volume || 0).toFixed(2)}`;
+        document.getElementById('baAvgBasket').textContent = ba.average_basket_value != null ? `₹${Number(ba.average_basket_value).toFixed(2)}` : '—';
+        const vTxt = ba.average_verification_seconds != null ? `${ba.average_verification_seconds}s` : '—';
+        const wTxt = ba.average_queue_wait_seconds != null ? `${ba.average_queue_wait_seconds}s` : '—';
+        document.getElementById('baVerifyWait').textContent = `${vTxt} / ${wTxt}`;
+        document.getElementById('baInvSummary').textContent = `${ba.inventory_alerts.low_stock_count} low • ${ba.inventory_alerts.out_of_stock_count} out`;
+
+        document.getElementById('baTopProductsBody').innerHTML = ba.top_products.length === 0
+          ? '<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:20px;">No sales yet.</td></tr>'
+          : ba.top_products.map(p => `<tr><td><b>${escHtml(p.name)}</b><div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(p.barcode)}</div></td><td>${p.units_sold}</td><td style="font-family:var(--font-mono);">₹${Number(p.demo_sales).toFixed(2)}</td></tr>`).join('');
+
+        document.getElementById('baDailyOrdersBody').innerHTML = ba.daily_orders.length === 0
+          ? '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No orders yet.</td></tr>'
+          : ba.daily_orders.map(d => `<tr><td style="font-family:var(--font-mono);">${escHtml(d.date)}</td><td>${d.orders}</td><td>${d.cleared}</td><td style="font-family:var(--font-mono);">₹${Number(d.demo_volume).toFixed(2)}</td></tr>`).join('');
+
+        document.getElementById('baInventoryAlertsBody').innerHTML = ba.inventory_alerts.items.length === 0
+          ? '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">All active products adequately stocked.</td></tr>'
+          : ba.inventory_alerts.items.map(i => `<tr><td>${escHtml(i.name)}</td><td style="font-family:var(--font-mono);">${escHtml(i.barcode)}</td><td><b>${i.stock_qty}</b></td><td><span class="badge ${i.stock_qty <= 0 ? 'badge-danger' : 'badge-warning'}">${i.stock_qty <= 0 ? 'Out of Stock' : 'Low Stock'}</span></td></tr>`).join('');
+      } catch (err) {
+        showToast(err.message || 'Failed to load business analytics', true);
       }
     }
 
@@ -1741,12 +2515,14 @@
       const search = document.getElementById('adminTxSearchInput').value.trim();
       const counter = document.getElementById('adminTxFilterCounter').value;
       const status = document.getElementById('adminTxFilterStatus').value;
+      const dateVal = document.getElementById('adminTxFilterDate')?.value || '';
       const tbody = document.getElementById('adminTxTableBody');
 
       let url = `/api/v1/admin/transactions?limit=50`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
       if (counter) url += `&counter=${encodeURIComponent(counter)}`;
       if (status) url += `&status=${encodeURIComponent(status)}`;
+      if (dateVal) url += `&date=${encodeURIComponent(dateVal)}`;
 
       try {
         const txs = await apiRequest(url);
@@ -1757,18 +2533,18 @@
 
         tbody.innerHTML = txs.map(t => `
           <tr>
-            <td><strong style="font-family:var(--font-mono); color:var(--primary);">#${t.order_number}</strong></td>
-            <td><span style="font-weight:700;">Counter ${t.assigned_counter_number || '--'}</span></td>
-            <td>${t.customer_identifier || 'Walk-in'}</td>
-            <td>${t.items_count} items</td>
-            <td><strong style="font-family:var(--font-mono);">₹${t.total_amount.toFixed(2)}</strong></td>
-            <td><span class="status-badge ${t.payment_status.toLowerCase()}">${t.payment_status}</span></td>
-            <td><span class="status-badge ${t.verification_status.toLowerCase()}">${t.verification_status}</span></td>
+            <td><strong style="font-family:var(--font-mono); color:var(--primary);">#${escHtml(t.order_number)}</strong></td>
+            <td><span style="font-weight:700;">Counter ${escHtml(t.assigned_counter_number || '--')}</span></td>
+            <td>${escHtml(t.customer_identifier || 'Walk-in')}</td>
+            <td>${t.items_count} ${t.items_count === 1 ? 'item' : 'items'}</td>
+            <td><strong style="font-family:var(--font-mono);">₹${Number(t.total_amount || 0).toFixed(2)}</strong></td>
+            <td><span class="status-badge ${escHtml(String(t.payment_status || '').toLowerCase())}">${escHtml(t.payment_status)}</span><div style="font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">${escHtml(t.payment_mode || 'DEMO')}${t.payment_reference ? ' · ' + escHtml(t.payment_reference) : ''}</div></td>
+            <td><span class="status-badge ${escHtml(String(t.verification_status || '').toLowerCase())}">${escHtml(t.verification_status)}</span></td>
             <td style="font-size:12px; color:var(--text-muted);">${new Date(t.created_at).toLocaleString()}</td>
             <td style="text-align:right;">
-              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="viewAdminOrderReceipt('${t.order_number}')">Details</button>
-              ${t.payment_status === 'PAID' && t.verification_status !== 'REFUNDED' ? `
-                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; color:var(--red); border-color:var(--red-border);" onclick="refundOrderPrompt('${t.order_number}')">Refund</button>
+              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="viewAdminOrderReceipt('${escHtml(t.order_number)}')">Details</button>
+              ${(t.payment_status === 'PAID' || t.payment_status === 'SIMULATED_SUCCESS') && t.verification_status !== 'CANCELLED' ? `
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; color:var(--red); border-color:var(--red-border);" onclick="refundOrderPrompt('${escHtml(t.order_number)}')">Refund</button>
               ` : ''}
             </td>
           </tr>
@@ -1780,24 +2556,75 @@
 
     async function viewAdminOrderReceipt(orderNumber) {
       try {
-        const order = await apiRequest(`/api/v1/admin/orders/${orderNumber}`);
+        const [order, logs, counters, auditLogs] = await Promise.all([
+          apiRequest(`/api/v1/admin/orders/${encodeURIComponent(orderNumber)}`),
+          apiRequest(`/api/v1/admin/orders/${encodeURIComponent(orderNumber)}/assignments`).catch(() => []),
+          apiRequest('/api/v1/admin/counters').catch(() => []),
+          apiRequest(`/api/v1/admin/audit-logs?order_number=${encodeURIComponent(orderNumber)}&limit=50`).catch(() => [])
+        ]);
+        const canReassign = !order.is_verified_by_cashier && order.verification_status !== 'CLEARED' && order.verification_status !== 'CANCELLED' && (order.payment_status === 'PAID' || order.payment_status === 'SIMULATED_SUCCESS');
+        const counterOpts = (counters || []).filter(c => c.is_active && c.counter_number !== order.assigned_counter_number).map(c => `<option value="${escHtml(c.counter_number)}">Counter ${escHtml(c.counter_number)} (${escHtml(c.operational_status)}, ${c.waiting_orders_count}/${c.max_active_orders})</option>`).join('');
+
         document.getElementById('adminModalOrderNumber').textContent = `Order #${order.order_number} Details`;
         document.getElementById('adminModalOrderBody').innerHTML = `
           <div style="font-size:13px; line-height:1.6;">
-            <div>Customer: <strong>${order.customer_identifier}</strong></div>
-            <div>Assigned Register: <strong>Counter ${order.assigned_counter_number}</strong></div>
-            <div>Payment: <strong>₹${order.total_amount.toFixed(2)} (${order.payment_status})</strong></div>
-            <div>Verification Status: <strong>${order.verification_status}</strong></div>
+            <div>Customer: <strong>${escHtml(order.customer_identifier)}</strong></div>
+            <div>Assigned Register: <strong>${order.assigned_counter_number && order.assigned_counter_number !== 'UNASSIGNED' ? 'Counter ' + escHtml(order.assigned_counter_number) : 'UNASSIGNED'}</strong></div>
+            <div>Payment Method: <strong>${escHtml(order.payment_method || 'DEMO')}</strong></div>
+            <div>Payment: <strong>₹${Number(order.total_amount || 0).toFixed(2)} (${escHtml(order.payment_mode || 'DEMO')} · ${escHtml(order.payment_status)})</strong></div>
+            <div>Payment Ref: <strong style="font-family:var(--font-mono);">${escHtml(order.payment_reference || '--')}</strong></div>
+            <div>Timestamp: <strong>${new Date(order.created_at).toLocaleString()}</strong></div>
+            <div>Verification Status: <strong>${escHtml(order.verification_status)}</strong></div>
             <div style="margin-top:14px; font-weight:800; border-bottom:1px solid var(--border); padding-bottom:6px;">Items Breakdown:</div>
             ${order.items.map(i => `
               <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F1F5F9;">
-                <span>${i.product_name} (${i.verified_quantity}x verified)</span>
-                <span style="font-family:var(--font-mono);">₹${(i.unit_price * i.expected_quantity).toFixed(2)}</span>
+                <span>${escHtml(i.product_name)} (${i.verified_quantity}x verified)</span>
+                <span style="font-family:var(--font-mono);">₹${(Number(i.unit_price || 0) * i.expected_quantity).toFixed(2)}</span>
               </div>
             `).join('')}
+            ${canReassign && counterOpts ? `
+              <div style="margin-top:14px; padding:10px; background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px;">
+                <div style="font-weight:800; font-size:12px; margin-bottom:6px;">Manual Reassign Counter</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <select id="reassignCounterSel" class="scan-input" style="max-width:190px;">${counterOpts}</select>
+                  <input id="reassignReasonInput" type="text" class="scan-input" placeholder="Reason (required)" style="flex:1; min-width:140px;">
+                  <button class="btn-action-primary" onclick="submitAdminReassign('${escHtml(order.order_number)}')">Reassign</button>
+                </div>
+              </div>
+            ` : ''}
+            ${(logs && logs.length > 0) ? `
+              <div style="margin-top:14px; font-weight:800; border-bottom:1px solid var(--border); padding-bottom:6px;">Assignment History:</div>
+              ${logs.map(l => `<div style="font-size:11.5px; color:var(--text-muted); padding:4px 0; border-bottom:1px solid #F1F5F9;"><strong>${escHtml(l.action)}</strong> ${escHtml(l.from_counter_number || '--')} → ${escHtml(l.to_counter_number || '--')} (${escHtml(l.performed_by_username)}) · ${escHtml(l.reason)}</div>`).join('')}
+            ` : ''}
+            ${(auditLogs && auditLogs.length > 0) ? `
+              <div style="margin-top:14px; font-weight:800; border-bottom:1px solid var(--border); padding-bottom:6px;">Verification &amp; Discrepancy Audit (${auditLogs.length}):</div>
+              ${auditLogs.map(a => `<div style="font-size:11.5px; color:var(--text-muted); padding:4px 0; border-bottom:1px solid #F1F5F9;"><strong>${escHtml(a.action)}</strong>${a.status ? ` [${escHtml(a.status)}]` : ''} (${escHtml(a.actor_username)}) · ${escHtml(a.reason || a.product_name || '')}</div>`).join('')}
+            ` : ''}
           </div>
         `;
         document.getElementById('adminOrderModal').style.display = 'flex';
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function submitAdminReassign(orderNumber) {
+      const target = document.getElementById('reassignCounterSel')?.value;
+      const reason = (document.getElementById('reassignReasonInput')?.value || '').trim();
+      if (!target || reason.length < 3) {
+        showToast('Select a counter and enter a reason (min 3 chars).', true);
+        return;
+      }
+      try {
+        await apiRequest(`/api/v1/admin/orders/${encodeURIComponent(orderNumber)}/reassign`, {
+          method: 'POST',
+          body: JSON.stringify({ counter_number: target, reason })
+        });
+        showToast(`Order #${orderNumber} reassigned to Counter ${target}`);
+        closeAdminOrderModal();
+        loadTransactionsData();
+        loadOverviewData();
+        if (document.getElementById('tab-counters')?.classList.contains('active')) loadCountersMonitorData();
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1807,8 +2634,11 @@
       document.getElementById('adminOrderModal').style.display = 'none';
     }
 
+    let refundInFlight = false;
     async function refundOrderPrompt(orderNumber) {
-      if (!confirm(`Are you sure you want to refund Order #${orderNumber}?`)) return;
+      if (refundInFlight) return;
+      if (!confirm(`Issue simulated refund for Order #${orderNumber}? No real money will be transferred.`)) return;
+      refundInFlight = true;
       try {
         await apiRequest(`/api/v1/admin/orders/${orderNumber}/refund`, { method: 'POST' });
         showToast(`Order #${orderNumber} refunded successfully.`);
@@ -1816,45 +2646,175 @@
         loadOverviewData();
       } catch (err) {
         showToast(err.message, true);
+      } finally {
+        refundInFlight = false;
       }
     }
 
     // Tab 4: Counter Orchestration
     async function loadCountersMonitorData() {
       try {
-        const counters = await apiRequest('/api/v1/admin/counters');
+        const [counters, orch, staffMetrics, discrepancies] = await Promise.all([
+          apiRequest('/api/v1/admin/counters'),
+          apiRequest('/api/v1/admin/orchestration/overview').catch(() => null),
+          apiRequest('/api/v1/admin/staff/metrics').catch(() => []),
+          apiRequest('/api/v1/admin/discrepancies?limit=50').catch(() => []),
+        ]);
+        const smBody = document.getElementById('adminStaffMetricsBody');
+        if (smBody) {
+          smBody.innerHTML = (staffMetrics || []).map(m => `
+            <tr>
+              <td><b>Counter ${escHtml(m.counter_number)}</b> <span style="font-size:11px; color:var(--text-muted);">(${escHtml(m.operational_status)})</span></td>
+              <td>${escHtml(m.staff_username || '—')}</td>
+              <td><span class="badge ${m.availability_status === 'AVAILABLE' || m.availability_status === 'BUSY' ? 'badge-success' : 'badge-warning'}">${escHtml(m.availability_status)}</span></td>
+              <td>${m.orders_accepted}</td>
+              <td>${m.orders_completed}</td>
+              <td style="font-family:var(--font-mono);">${m.avg_verification_seconds != null ? m.avg_verification_seconds + 's' : '—'}</td>
+              <td style="font-family:var(--font-mono);">${m.avg_queue_wait_seconds != null ? m.avg_queue_wait_seconds + 's' : '—'}</td>
+              <td>${m.flagged_orders}</td>
+              <td>${m.discrepancy_count}</td>
+            </tr>`).join('') || '<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No counter metrics available.</td></tr>';
+        }
+        const dBody = document.getElementById('adminDiscrepanciesBody');
+        if (dBody) {
+          dBody.innerHTML = (discrepancies || []).length === 0
+            ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">No discrepancies recorded.</td></tr>'
+            : discrepancies.map(d => `
+              <tr>
+                <td style="font-family:var(--font-mono); font-weight:700;">#${escHtml(d.order_number || '—')}</td>
+                <td>Counter ${escHtml(d.counter_number || '—')}</td>
+                <td>${escHtml(d.product_name || '—')}<div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${escHtml(d.barcode || '')}</div></td>
+                <td style="font-family:var(--font-mono);">${d.expected_qty ?? '—'} / ${d.actual_qty ?? '—'}</td>
+                <td><span class="badge ${d.status === 'RESOLVED' ? 'badge-success' : (d.status === 'ESCALATED' ? 'badge-danger' : 'badge-warning')}">${escHtml(d.status || 'OPEN')}</span></td>
+                <td style="font-size:12px;">${escHtml(d.actor_username)}${d.resolved_by_username ? `<br><span style="color:var(--green);">✓ ${escHtml(d.resolved_by_username)}</span>` : ''}</td>
+                <td style="font-size:12px; color:var(--text-muted);">${escHtml(d.reason || '—')}</td>
+              </tr>`).join('');
+        }
+        const strip = document.getElementById('orchStatusStrip');
+        if (strip && orch) {
+          strip.innerHTML = `
+            <span>Active: <strong style="color:var(--green);">${orch.counters.ACTIVE || 0}</strong></span>
+            <span>Busy: <strong style="color:var(--orange);">${orch.counters.BUSY || 0}</strong></span>
+            <span>Paused: <strong>${orch.counters.PAUSED || 0}</strong></span>
+            <span>Offline/Maint: <strong style="color:var(--red);">${(orch.counters.OFFLINE || 0) + (orch.counters.MAINTENANCE || 0)}</strong></span>
+            <span>Staff Avail/Busy: <strong>${orch.staff.available || 0}/${orch.staff.busy || 0}</strong></span>
+            <span>Unassigned: <strong style="color:var(--orange);">${orch.orders.unassigned || 0}</strong></span>
+            <span>Flagged: <strong style="color:var(--red);">${orch.orders.flagged || 0}</strong></span>
+          `;
+        }
+        const unBox = document.getElementById('unassignedOrdersContainer');
+        if (unBox) {
+          const list = orch?.unassigned_orders || [];
+          const activeOpts = (counters || []).filter(c => c.is_active).map(c => `<option value="${escHtml(c.counter_number)}">Counter ${escHtml(c.counter_number)}</option>`).join('');
+          unBox.innerHTML = list.length === 0 ? 'No unassigned paid orders.' : list.map(o => `
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid #F1F5F9;">
+              <strong style="font-family:var(--font-mono); color:var(--primary);">#${escHtml(o.order_number)}</strong>
+              <span>₹${Number(o.total_amount || 0).toFixed(2)} · ${o.items_count} ${o.items_count === 1 ? 'item' : 'items'} · ${o.waiting_seconds}s waiting</span>
+              ${activeOpts ? `<select id="assignSel_${escHtml(o.order_number)}" class="scan-input" style="max-width:130px;">${activeOpts}</select>
+                <input id="assignReason_${escHtml(o.order_number)}" class="scan-input" placeholder="Reason" value="Admin manual assignment" style="max-width:190px;">
+                <button class="btn-action-primary" onclick="assignUnassignedOrder('${escHtml(o.order_number)}')">Assign</button>` : '<span style="color:var(--red); font-weight:700;">Activate a counter first</span>'}
+            </div>
+          `).join('');
+        }
         const container = document.getElementById('countersMonitorGrid');
-        container.innerHTML = counters.map(c => `
+        container.innerHTML = counters.map(c => {
+          const op = escHtml(c.operational_status || (c.is_active ? 'ACTIVE' : 'OFFLINE'));
+          const staffInfo = c.assigned_staff ? `${escHtml(c.assigned_staff.username)} (${escHtml(c.assigned_staff.availability_status || 'AVAILABLE')})` : 'Unassigned';
+          return `
           <div class="pos-card" style="border-top:4px solid ${c.is_active ? 'var(--green)' : 'var(--red)'};">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
               <div>
-                <h3 style="font-size:16px; font-weight:800; font-family:var(--font-mono); color:var(--primary);">Counter ${c.counter_number}</h3>
-                <span style="font-size:11.5px; color:var(--text-muted);">${c.name} • ${c.is_express ? '⚡ Express' : '🛒 Standard'}</span>
+                <h3 style="font-size:16px; font-weight:800; font-family:var(--font-mono); color:var(--primary);">Counter ${escHtml(c.counter_number)}</h3>
+                <span style="font-size:11.5px; color:var(--text-muted);">${escHtml(c.name)} • ${c.is_express ? '⚡ Express' : '🛒 Standard'}</span>
               </div>
-              <span class="status-badge ${c.is_active ? 'open' : 'closed'}">${c.is_active ? 'OPEN' : 'CLOSED'}</span>
+              <span class="status-badge ${c.is_active ? 'open' : 'closed'}">${op}</span>
             </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; background:var(--surface-subtle); padding:10px; border-radius:var(--radius-sm);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; background:var(--surface-subtle); padding:10px; border-radius:var(--radius-sm); font-size:12px;">
               <div>
-                <span style="font-size:11px; color:var(--text-muted);">Queue Load</span>
-                <div style="font-size:16px; font-weight:800;">${c.waiting_orders || 0} waiting</div>
+                <span style="font-size:11px; color:var(--text-muted);">Waiting / In Verif / Flag</span>
+                <div style="font-size:14px; font-weight:800;">${c.waiting_orders_count || 0} / ${c.in_progress_orders_count || 0} / ${c.flagged_orders_count || 0}</div>
+              </div>
+              <div>
+                <span style="font-size:11px; color:var(--text-muted);">Workload / Capacity</span>
+                <div style="font-size:14px; font-weight:800;">${Math.round(c.workload_effort_seconds || 0)}s · cap ${c.max_active_orders || 5}</div>
+              </div>
+              <div>
+                <span style="font-size:11px; color:var(--text-muted);">Assigned Staff</span>
+                <div style="font-weight:700;">${staffInfo}</div>
               </div>
               <div>
                 <span style="font-size:11px; color:var(--text-muted);">Throughput</span>
-                <div style="font-size:16px; font-weight:800;">${c.avg_throughput || 0} /min</div>
+                <div style="font-weight:700;">${(42 * (c.avg_scan_speed_factor || 1)).toFixed(1)} /min</div>
               </div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
-              <span style="font-size:12px; font-weight:700;">Operational Switch:</span>
-              <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 10px; font-weight:800; ${c.is_active ? 'color:var(--red); border-color:var(--red-border);' : 'color:var(--green); border-color:var(--green-border);'}" onclick="toggleCounterStatus('${c.counter_number}', ${!c.is_active})">
-                ${c.is_active ? 'Close Register' : 'Open Register'}
-              </button>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+              <select class="scan-input" style="max-width:140px; font-size:12px;" onchange="setCounterOperationalStatus('${escHtml(c.counter_number)}', this.value)">
+                ${['ACTIVE', 'PAUSED', 'OFFLINE', 'MAINTENANCE'].map(s => `<option value="${s}" ${op === s || (s === 'ACTIVE' && op === 'BUSY') ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <input type="number" min="1" max="50" value="${c.max_active_orders || 5}" id="capInput_${escHtml(c.counter_number)}" class="scan-input" style="max-width:68px; font-size:12px;" title="Max active orders">
+              <button class="btn-action-secondary" style="font-size:11.5px; padding:5px 10px;" onclick="saveCounterCapacity('${escHtml(c.counter_number)}')">Set Cap</button>
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       } catch (err) {
         console.warn('Counters load error:', err);
+      }
+    }
+
+    async function setCounterOperationalStatus(counterNum, opStatus) {
+      try {
+        await apiRequest(`/api/v1/admin/counters/${counterNum}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ operational_status: opStatus })
+        });
+        showToast(`Counter ${counterNum} set to ${opStatus}`);
+        loadCountersMonitorData();
+        loadOverviewData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function saveCounterCapacity(counterNum) {
+      const cap = parseInt(document.getElementById(`capInput_${counterNum}`)?.value || '5', 10);
+      try {
+        await apiRequest(`/api/v1/admin/counters/${counterNum}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ max_active_orders: cap })
+        });
+        showToast(`Counter ${counterNum} capacity set to ${cap}`);
+        loadCountersMonitorData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function assignUnassignedOrder(orderNum) {
+      const target = document.getElementById(`assignSel_${orderNum}`)?.value;
+      const reason = (document.getElementById(`assignReason_${orderNum}`)?.value || '').trim();
+      try {
+        await apiRequest(`/api/v1/admin/orders/${encodeURIComponent(orderNum)}/assign`, {
+          method: 'POST',
+          body: JSON.stringify({ counter_number: target, reason })
+        });
+        showToast(`Assigned #${orderNum} to Counter ${target}`);
+        loadCountersMonitorData();
+        loadOverviewData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function runOrchestrationRecovery() {
+      try {
+        const res = await apiRequest('/api/v1/admin/orchestration/recover', { method: 'POST' });
+        showToast(`Recovery done: ${res.unassigned_recovered.length} recovered, ${res.stale_reassigned.length} reassigned, ${res.expired_reservations.length} expired.`);
+        loadCountersMonitorData();
+        loadOverviewData();
+      } catch (err) {
+        showToast(err.message, true);
       }
     }
 
@@ -1885,17 +2845,17 @@
         tbody.innerHTML = staffList.map((s, idx) => `
           <tr>
             <td>
-              <div style="font-weight:700; color:var(--text-main);">Staff ${s.counter_number || String(idx + 1).padStart(2, '0')}</div>
-              <div style="font-size:11px; color:var(--text-muted);">${s.display_name || ''}</div>
+              <div style="font-weight:700; color:var(--text-main);">Staff ${escHtml(s.counter_number || String(idx + 1).padStart(2, '0'))}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${escHtml(s.display_name || '')}</div>
             </td>
-            <td><strong style="font-family:var(--font-mono); color:var(--text-main); font-size:13.5px;">${s.username}</strong></td>
-            <td><strong style="color:var(--primary); font-family:var(--font-mono);">Counter ${s.counter_number || '--'}</strong></td>
+            <td><strong style="font-family:var(--font-mono); color:var(--text-main); font-size:13.5px;">${escHtml(s.username)}</strong></td>
+            <td><strong style="color:var(--primary); font-family:var(--font-mono);">Counter ${escHtml(s.counter_number || '--')}</strong></td>
             <td><span class="status-badge ${s.is_active ? 'open' : 'closed'}">${s.is_active ? 'Active' : 'Disabled'}</span></td>
             <td style="text-align:right;">
               <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openEditStaffModal('${s.id}')">✏️ Edit</button>
-                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openResetPinModal('${s.id}', '${s.username}')">🔑 Reset Password</button>
-                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; ${s.is_active ? 'color:var(--red); border-color:rgba(239,68,68,0.3);' : 'color:var(--green); border-color:rgba(16,185,129,0.3);'}" onclick="toggleStaffActive('${s.id}', ${!s.is_active})">
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openEditStaffModal('${Number(s.id)}')">✏️ Edit</button>
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px;" onclick="openResetPinModal('${Number(s.id)}', '${escHtml(s.username)}')">🔑 Reset Password</button>
+                <button class="btn-action-secondary" style="font-size:11.5px; padding:4px 8px; ${s.is_active ? 'color:var(--red); border-color:rgba(239,68,68,0.3);' : 'color:var(--green); border-color:rgba(16,185,129,0.3);'}" onclick="toggleStaffActive('${Number(s.id)}', ${!s.is_active})">
                   ${s.is_active ? 'Deactivate' : 'Activate'}
                 </button>
               </div>
@@ -2227,10 +3187,20 @@
     async function adminLogout() {
       const currentToken = authToken;
       authToken = null;
+      state.user = null;
       localStorage.removeItem('SHOPFAST_ADMIN_TOKEN');
+      if (adminWsTimer) {
+        clearTimeout(adminWsTimer);
+        adminWsTimer = null;
+      }
       if (state.ws) {
         try { state.ws.close(); } catch (_) {}
         state.ws = null;
+      }
+      const wsEl = document.getElementById('adminWsStatus');
+      if (wsEl) {
+        wsEl.textContent = 'Offline';
+        wsEl.style.color = '#94A3B8';
       }
       if (currentToken) {
         try {
@@ -2244,6 +3214,150 @@
         } catch (_) {}
       }
       showAdminLoginModal('You have been logged out.');
+    }
+
+    /* =========================================================================
+       STAGE 3E: ADMIN CUSTOMERS, SHOPPING SESSIONS & ACTIVE CARTS
+       ========================================================================= */
+    let currentCustomersSubView = 'customers';
+    let custSearchTimer = null;
+
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function fmtTs(v) {
+      if (!v) return '—';
+      try { return new Date(v).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }); } catch (_) { return String(v); }
+    }
+
+    function switchCustomersSubView(view) {
+      currentCustomersSubView = view;
+      document.getElementById('adminCustomersTableWrap').style.display = view === 'customers' ? 'block' : 'none';
+      document.getElementById('adminSessionsTableWrap').style.display = view === 'sessions' ? 'block' : 'none';
+      document.getElementById('adminCartsTableWrap').style.display = view === 'carts' ? 'block' : 'none';
+      document.getElementById('custTypeFilter').style.display = view === 'customers' ? 'block' : 'none';
+      document.getElementById('sessionStatusFilter').style.display = view === 'sessions' ? 'block' : 'none';
+      document.getElementById('btnSubCustomers').className = view === 'customers' ? 'btn-action-primary' : 'btn-action-secondary';
+      document.getElementById('btnSubSessions').className = view === 'sessions' ? 'btn-action-primary' : 'btn-action-secondary';
+      document.getElementById('btnSubCarts').className = view === 'carts' ? 'btn-action-primary' : 'btn-action-secondary';
+      loadCustomersTabData();
+    }
+
+    function debouncedLoadCustomers() {
+      clearTimeout(custSearchTimer);
+      custSearchTimer = setTimeout(loadCustomersTabData, 250);
+    }
+
+    async function loadCustomersTabData() {
+      const q = (document.getElementById('custSearchInput')?.value || '').trim();
+      const typeFilter = document.getElementById('custTypeFilter')?.value || 'all';
+      const statusFilter = document.getElementById('sessionStatusFilter')?.value || 'all';
+      try {
+        const [customers, sessions, carts] = await Promise.all([
+          apiRequest(`/api/v1/admin/customers?type=${encodeURIComponent(typeFilter)}&search=${encodeURIComponent(q)}&limit=100`),
+          apiRequest(`/api/v1/admin/sessions?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(q)}&limit=100`),
+          apiRequest('/api/v1/admin/carts?status=ACTIVE'),
+        ]);
+        const regCount = customers.filter(c => !c.is_guest).length;
+        const guestCount = customers.filter(c => c.is_guest).length;
+        document.getElementById('kpiCustTotal').textContent = customers.length;
+        document.getElementById('kpiCustBreakdown').textContent = `${regCount} registered • ${guestCount} guests`;
+        document.getElementById('kpiCustActiveSessions').textContent = sessions.filter(s => s.status === 'ACTIVE' || s.status === 'CHECKOUT').length;
+        document.getElementById('kpiCustActiveCarts').textContent = carts.filter(c => c.item_count > 0).length;
+        document.getElementById('kpiCustEndedSessions').textContent = sessions.filter(s => s.status === 'ABANDONED' || s.status === 'EXPIRED').length;
+
+        const cBody = document.getElementById('adminCustomersTableBody');
+        cBody.innerHTML = customers.length === 0
+          ? '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:28px;">No customers match this filter.</td></tr>'
+          : customers.map(c => `
+            <tr>
+              <td><div style="font-weight:700;">${escHtml(c.display_name)}</div><div style="font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono);">@${escHtml(c.username)}</div></td>
+              <td><span class="badge ${c.is_guest ? 'badge-warning' : 'badge-success'}">${c.is_guest ? 'Guest' : 'Registered'}</span>${c.is_active ? '' : '<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Linked / Inactive</div>'}</td>
+              <td style="font-size:12px;">${escHtml(c.email || '—')}<br><span style="color:var(--text-muted);">${escHtml(c.phone || '')}</span></td>
+              <td>${c.sessions_count} <span style="font-size:11px; color:var(--text-muted);">(${c.active_sessions_count} active)</span></td>
+              <td>${c.orders_count} · <span style="font-family:var(--font-mono); font-weight:700;">₹${Number(c.demo_spend || 0).toFixed(2)}</span></td>
+              <td>${c.active_cart_items > 0 ? `${c.active_cart_items} item(s)` : '—'}</td>
+              <td style="font-size:12px; color:var(--text-muted);">${fmtTs(c.last_seen_at || c.created_at)}</td>
+              <td style="text-align:right;"><button class="btn-action-secondary" style="padding:5px 10px; font-size:11.5px;" onclick="openAdminCustomerDetail(${c.user_id})">View</button></td>
+            </tr>`).join('');
+
+        const sBody = document.getElementById('adminSessionsTableBody');
+        sBody.innerHTML = sessions.length === 0
+          ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">No sessions found.</td></tr>'
+          : sessions.map(s => `
+            <tr>
+              <td style="font-family:var(--font-mono); font-weight:700;">${escHtml(s.session_code)}</td>
+              <td>${escHtml(s.owner_display_name || s.owner_username)} <span style="font-size:11px; color:var(--text-muted);">(${s.is_guest ? 'guest' : 'reg'})</span></td>
+              <td><span class="badge ${s.status === 'COMPLETED' ? 'badge-success' : (s.status === 'ABANDONED' || s.status === 'EXPIRED' ? 'badge-danger' : 'badge-warning')}">${escHtml(s.status)}</span></td>
+              <td>${s.cart_item_count} · ₹${Number(s.cart_total || 0).toFixed(2)}</td>
+              <td style="font-family:var(--font-mono);">${s.order_number ? '#' + escHtml(s.order_number) : '—'}</td>
+              <td style="font-size:12px;">${fmtTs(s.started_at)}</td>
+              <td style="font-size:12px;">${fmtTs(s.last_activity_at)}</td>
+            </tr>`).join('');
+
+        const cartBody = document.getElementById('adminCartsTableBody');
+        cartBody.innerHTML = carts.length === 0
+          ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">No active carts right now.</td></tr>'
+          : carts.map(c => `
+            <tr>
+              <td style="font-family:var(--font-mono); font-size:12px;">${escHtml(c.cart_id)}</td>
+              <td>${escHtml(c.owner_display_name || c.owner_username || '—')} <span style="font-size:11px; color:var(--text-muted);">(${c.is_guest ? 'guest' : 'reg'})</span></td>
+              <td style="font-family:var(--font-mono); font-size:12px;">${escHtml(c.session_code || '—')}</td>
+              <td>${c.item_count} item(s)</td>
+              <td style="font-family:var(--font-mono); font-weight:700;">₹${Number(c.total_amount || 0).toFixed(2)}</td>
+              <td><span class="badge badge-warning">${escHtml(c.status)}</span></td>
+              <td style="font-size:12px;">${fmtTs(c.updated_at)}</td>
+            </tr>`).join('');
+      } catch (err) {
+        showToast(err.message || 'Failed to load customers data', true);
+      }
+    }
+
+    async function openAdminCustomerDetail(userId) {
+      const modal = document.getElementById('adminCustomerModal');
+      const body = document.getElementById('adminCustomerModalBody');
+      modal.style.display = 'flex';
+      body.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-muted);">Loading customer details...</div>';
+      try {
+        const d = await apiRequest(`/api/v1/admin/customers/${userId}`);
+        const c = d.customer;
+        document.getElementById('adminCustomerModalTitle').textContent = `${c.display_name} (@${c.username})`;
+        const timelineHtml = d.timeline.length === 0
+          ? '<div style="color:var(--text-muted); font-size:12.5px;">No stored activity events yet.</div>'
+          : d.timeline.map(e => `
+            <div style="padding:8px 10px; border-left:3px solid var(--primary); background:#F8FAFC; border-radius:6px; margin-bottom:6px; font-size:12.5px;">
+              <div style="display:flex; justify-content:space-between; gap:8px;"><strong>${escHtml(e.title)}</strong><span style="font-size:11px; color:var(--text-muted);">${fmtTs(e.timestamp)}</span></div>
+              <div style="color:var(--text-muted); margin-top:2px;">${escHtml(e.detail)}</div>
+            </div>`).join('');
+        const ordersHtml = d.orders.length === 0
+          ? '<div style="color:var(--text-muted); font-size:12.5px;">No orders.</div>'
+          : d.orders.map(o => `<div style="font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;"><span><b>#${escHtml(o.order_number)}</b> · ${o.items_count} item(s) · ${escHtml(o.payment_mode)} ${escHtml(o.payment_status)} · Counter ${escHtml(o.assigned_counter_number || 'UNASSIGNED')}</span><strong>₹${Number(o.total_amount).toFixed(2)} (${escHtml(o.verification_status)})</strong></div>`).join('');
+        const sessionsHtml = d.sessions.length === 0
+          ? '<div style="color:var(--text-muted); font-size:12.5px;">No sessions.</div>'
+          : d.sessions.map(s => `<div style="font-size:12px; padding:5px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;"><span><code style="font-family:var(--font-mono);">${escHtml(s.session_code)}</code> (${escHtml(s.status)}) ${s.order_number ? '· #' + escHtml(s.order_number) : ''}</span><span style="color:var(--text-muted);">${fmtTs(s.last_activity_at)}</span></div>`).join('');
+        body.innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:14px; font-size:12.5px; background:#F8FAFC; padding:12px; border-radius:10px; border:1px solid var(--border);">
+            <div style="min-width:0;"><span style="color:var(--text-muted);">Type</span><div style="font-weight:700;">${c.is_guest ? 'Guest' : 'Registered'}${c.is_active ? '' : ' (Inactive / Linked)'}</div></div>
+            <div style="min-width:0; overflow-wrap:anywhere;"><span style="color:var(--text-muted);">Email</span><div style="font-weight:700;">${escHtml(c.email || '—')}</div></div>
+            <div style="min-width:0; overflow-wrap:anywhere;"><span style="color:var(--text-muted);">Phone</span><div style="font-weight:700;">${escHtml(c.phone || '—')}</div></div>
+            <div style="min-width:0;"><span style="color:var(--text-muted);">Demo Spend</span><div style="font-weight:800; color:var(--primary);">₹${Number(c.demo_spend).toFixed(2)}</div></div>
+          </div>
+          <h4 style="font-size:13.5px; margin:12px 0 6px;">Stored Activity Timeline</h4>
+          <div style="margin-bottom:14px;">${timelineHtml}</div>
+          <h4 style="font-size:13.5px; margin:12px 0 6px;">Orders (${d.orders.length})</h4>
+          <div style="margin-bottom:14px;">${ordersHtml}</div>
+          <h4 style="font-size:13.5px; margin:12px 0 6px;">Shopping Sessions (${d.sessions.length})</h4>
+          <div>${sessionsHtml}</div>`;
+      } catch (err) {
+        body.innerHTML = `<div style="color:#B91C1C; padding:16px;">${escHtml(err.message || 'Failed to load customer detail.')}</div>`;
+      }
+    }
+
+    function closeAdminCustomerModal() {
+      document.getElementById('adminCustomerModal').style.display = 'none';
     }
 
     // Boot

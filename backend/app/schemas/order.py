@@ -17,16 +17,19 @@ class OrderItemRead(OrderItemCreate):
     model_config = ConfigDict(from_attributes=True)
 
 
-ALLOWED_PAYMENT_METHODS = ("UPI", "CARD", "NETBANKING", "CASH")
+ALLOWED_PAYMENT_METHODS = ("DEMO", "UPI", "CARD", "NETBANKING", "CASH")
 
 
 class OrderCreate(BaseModel):
     customer_identifier: str = "Customer #A104"
     items: List[OrderItemCreate]
-    payment_method: str = "UPI"  # UPI, CARD, NETBANKING, CASH
+    payment_method: str = "UPI"  # DEMO, UPI, CARD, NETBANKING, CASH
     # NOTE: payment_status is intentionally NOT accepted from the client.
     # The server decides it (see create_order). Extra fields sent by older
     # clients are ignored by pydantic.
+    # When True, creates the order with payment_status="PENDING" so the customer
+    # explicitly confirms via POST /api/v1/orders/{order_number}/pay.
+    defer_payment: bool = False
     preferred_counter: Optional[str] = None
     cart_id: Optional[str] = None
     idempotency_key: Optional[str] = None
@@ -52,6 +55,10 @@ class OrderRead(BaseModel):
     total_amount: float
     payment_status: str
     payment_method: str
+    payment_mode: str = "DEMO"
+    tax_mode: str = "DEMO_FLAT_5PCT_SIMULATED"
+    is_tax_invoice: bool = False
+    payment_reference: Optional[str] = None
     assigned_counter_number: Optional[str] = None
     is_verified_by_cashier: bool = False
     verification_status: str = "PENDING"

@@ -1,0 +1,159 @@
+{
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "auth": {
+    "register_empty_status": 422,
+    "register_ok": true,
+    "duplicate_register_status": 409,
+    "wrong_pin_status": 401,
+    "unique_guests": true,
+    "guest_change_pin_status": 403,
+    "customer_to_staff_portal_status": 403,
+    "staff_to_admin_portal_status": 403
+  },
+  "authz_negative": {
+    "no_auth_orders": 401,
+    "invalid_token_orders": 401,
+    "no_auth_cart": 401,
+    "no_auth_staff": 401,
+    "no_auth_admin": 401,
+    "customer_to_staff_api": 403,
+    "customer_to_admin_api": 403,
+    "staff_to_admin_api": 403,
+    "staff_post_product": 403
+  },
+  "risk5_concurrent_cart_add": {
+    "statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "expected_qty": 10,
+    "post_race_get": {
+      "status": 200,
+      "actual_qty": 10,
+      "row_count": 1
+    }
+  },
+  "cart_negative": {
+    "negative_qty_status": 422,
+    "zero_qty_status": 422,
+    "over_stock_status": 400,
+    "other_customer_cart_access": 403,
+    "body_neg_qty": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"quantity\"],\"msg\":\"Input should be greater than 0\",\"input\":-5,\"ctx\":{\"gt\":0}}]}",
+    "body_zero_qty": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"quantity\"],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}}]}"
+  },
+  "orders_and_risks": {
+    "risk1_preferred_counter_ignored": true,
+    "o1_assigned_counter": "03",
+    "client_fake_price_ignored": true,
+    "risk6_cart_completed_on_checkout": true,
+    "invalid_cart_id_checkout_status": 201,
+    "empty_order_status": 400,
+    "idempotency_same_order": true,
+    "idempotency_other_user_status": 409,
+    "unauth_checkout_status": 401,
+    "negative_qty_order_status": 400,
+    "over_stock_order_status": 400,
+    "idor_order_status": 403,
+    "idor_customer_order_status": 403,
+    "idor_qr_status": 403,
+    "staff01_lookup_other_counter_status": 400,
+    "risk3_concurrent_6_large_orders": {
+      "04": 2,
+      "02": 2,
+      "01": 2
+    },
+    "risk3_concurrent_errors": []
+  },
+  "admin_product_validation": {
+    "negative_price_status": 422,
+    "zero_price_status": 422,
+    "duplicate_barcode_status": 400
+  },
+  "order_lifecycle_negative": {
+    "refund_status": 200,
+    "scan_after_refund_status": 400,
+    "complete_after_refund_status": 400,
+    "reset_after_refund_status": 400
+  },
+  "risk4_websockets": {
+    "cart_channel_with_owner_token": {
+      "connected": true,
+      "reply": "{\"event\":\"pong\"}"
+    },
+    "anon_store_overview": {
+      "connected": false,
+      "error": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    },
+    "anon_admin": {
+      "connected": false,
+      "error": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    },
+    "staff01_admin_ws": {
+      "connected": false,
+      "error": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    },
+    "staff01_counter03_ws": {
+      "connected": false,
+      "error": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    },
+    "owner_order_ws": {
+      "connected": true,
+      "reply": "{\"event\":\"pong\"}"
+    },
+    "other_user_order_ws": {
+      "connected": false,
+      "error": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    }
+  },
+  "db_reconciliation": {
+    "tables": [
+      "cart_items",
+      "carts",
+      "counters",
+      "order_items",
+      "orders",
+      "products",
+      "queue_tickets",
+      "user_sessions",
+      "users"
+    ],
+    "foreign_key_issues": [],
+    "analytics_total_revenue": 972.3,
+    "db_paid_sum_incl_pending": 972.3,
+    "db_cleared_sum_only": 0,
+    "revenue_matches_all_paid_incl_unverified": true,
+    "analytics_pending_count": 10,
+    "db_pending_count": 10,
+    "db_cleared_count": 0,
+    "db_refunded_count": 1,
+    "cart_statuses": [
+      [
+        "ACTIVE",
+        1
+      ],
+      [
+        "COMPLETED",
+        1
+      ]
+    ]
+  },
+  "missing_features_check": {
+    "admin_customers_status": 404,
+    "admin_sessions_status": 404,
+    "staff_carts_status": 404
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "steps": {
+    "counterSpread": {
+      "03": 2,
+      "02": 1,
+      "07": 1,
+      "01": 1
+    },
+    "overviewDemoVol": "₹131.25",
+    "overviewAvgDur": "0s",
+    "analyticsCleared": "1",
+    "analyticsDemoVol": "₹131.25",
+    "analyticsInvSummary": "1 low • 0 out"
+  },
+  "checks": {
+    "fiveConcurrentUniqueOrders": true,
+    "counter04PausedVisible": true,
+    "historicalPricePreserved": true,
+    "inventoryAuditVisible": true,
+    "unauthorizedAfterLogout": true,
+    "rawTokenLeakedInServerLog": false
+  },
+  "responsive": {
+    "analytics_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "analytics_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "analytics_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "analytics_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "analytics_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4"
+}

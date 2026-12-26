@@ -1,0 +1,106 @@
+{
+  "steps": {
+    "customerPaid": {
+      "orderNumber": "FS-A6912C",
+      "counter": "03",
+      "paymentStatus": "SIMULATED_SUCCESS",
+      "total": 139.35
+    },
+    "idleStaffHeaderPill": "No Order Selected",
+    "staffSeesQueueCard": true,
+    "customerFlagNotice": {
+      "status": "FLAGGED",
+      "title": "Staff assistance required — please see the cashier at your counter."
+    },
+    "adminSeesDiscrepancy": true
+  },
+  "checks": {
+    "clearButtonDisabledWhileFlagged": true,
+    "clearButtonEnabledWhenMatched": true,
+    "clearedRemovedFromQueue": true,
+    "adminSeesResolvedDiscrepancy": true,
+    "rawTokenLeakedInServerLog": false
+  },
+  "responsive": {
+    "staff_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "admin_counters_1440x900": {
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowPx": 0
+    },
+    "staff_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "admin_counters_1366x768": {
+      "scrollW": 1366,
+      "clientW": 1366,
+      "overflowPx": 0
+    },
+    "staff_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "admin_counters_768x1024": {
+      "scrollW": 768,
+      "clientW": 768,
+      "overflowPx": 0
+    },
+    "staff_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "admin_counters_390x844": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowPx": 0
+    },
+    "staff_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    },
+    "admin_counters_360x800": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowPx": 0
+    }
+  },
+  "logs": {
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "health": {
+    "status": "healthy",
+    "database": "connected",
+    "service": "FASTSHOP API",
+    "version": "2.0.0",
+    "environment": "development"
+  },
+  "browserVersion": "161.0.8219.4"
+}

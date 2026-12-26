@@ -13,6 +13,7 @@ from app.schemas.ws import WebSocketMessage
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_end_to_end_realtime_orchestration(admin_auth_headers):
     """
     Complete End-to-End Live Purchase & Orchestration Test:
@@ -105,6 +106,16 @@ async def test_end_to_end_realtime_orchestration(admin_auth_headers):
         assert scan_data["expected_qty"] == 2
         assert scan_data["is_all_matched"] is False
 
+        # Step 4b: Scan 2nd unit before explicit clearance (Stage 4 requires 100% physical match)
+        scan2_res = await client.post(
+            "/api/v1/staff/verify/scan",
+            json={"order_number": order_num, "scanned_barcode": "8901719128608", "counter_number": "01"},
+            headers=staff01_headers
+        )
+        assert scan2_res.status_code == 200
+        assert scan2_res.json()["status"] == "ALL_CLEARED"
+        assert scan2_res.json()["is_all_matched"] is True
+
         # Step 5: Staff completes verification
         comp_res = await client.post(
             "/api/v1/staff/verify/complete",
@@ -187,6 +198,7 @@ async def test_idempotency_duplicate_order_protection(admin_auth_headers):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_order_lifecycle_rejections(admin_auth_headers):
     """
     Test server-side order lifecycle state validation:
@@ -210,12 +222,19 @@ async def test_order_lifecycle_rejections(admin_auth_headers):
         staff03_login = await client.post("/api/v1/auth/login", json={"username": "staff03", "pin": "1234"})
         staff03_headers = {"Authorization": f"Bearer {staff03_login.json()['token']}"}
 
-        # Complete verification
-        await client.post(
+        # Scan expected item before clearing, then complete verification
+        sc_done = await client.post(
+            "/api/v1/staff/verify/scan",
+            json={"order_number": order_num, "scanned_barcode": "8901571005666", "counter_number": "03"},
+            headers=staff03_headers
+        )
+        assert sc_done.status_code == 200
+        comp_done = await client.post(
             "/api/v1/staff/verify/complete",
             json={"order_number": order_num, "counter_number": "03"},
             headers=staff03_headers
         )
+        assert comp_done.status_code == 200
 
         # Attempt to scan items on the already cleared order -> must reject with 400
         scan_err = await client.post(
@@ -241,6 +260,7 @@ async def test_order_lifecycle_rejections(admin_auth_headers):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("allow_counter_override")
 async def test_cross_counter_cart_isolation():
     """
     Verify cross-counter data isolation:
