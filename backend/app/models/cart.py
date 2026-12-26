@@ -15,7 +15,10 @@ class Cart(Base, TimestampMixin):
         Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     shopping_session_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("shopping_sessions.id", ondelete="SET NULL"), nullable=True, index=True
+        Integer,
+        ForeignKey("shopping_sessions.id", ondelete="SET NULL", name="fk_carts_shopping_session_id", use_alter=True),
+        nullable=True,
+        index=True,
     )
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE", nullable=False)
 

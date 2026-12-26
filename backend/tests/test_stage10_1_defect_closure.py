@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sqlite3
 import subprocess
 import sys
@@ -328,3 +329,67 @@ def test_bug_ind_007_historical_float_database_migration_preserves_records():
     assert "NUMERIC" in o_cols["total_amount"] and "NUMERIC" in o_cols["subtotal"]
     assert p_row == ("LEGPROD001", 42.65)
     assert o_row == ("FS-HIST01", 85.3, 4.27, 15.0, 74.57)
+
+
+def test_legacy_duplicate_idempotency_migration_and_cycle_free_pg_ddl():
+    """Legacy SQLite orders with duplicate idempotency_key migrate without losing rows, and PG DDL has no FK cycle."""
+    import warnings
+    from sqlalchemy import create_mock_engine
+    from sqlalchemy.exc import SAWarning
+    from app.models import Base
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", SAWarning)
+        mock_pg = create_mock_engine("postgresql+asyncpg://", lambda *a, **k: None)
+        Base.metadata.create_all(mock_pg)
+    assert not [w for w in caught if "unresolvable cycles" in str(w.message)]
+
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+        db_path = tf.name
+    try:
+        con = sqlite3.connect(db_path)
+        con.executescript("""
+            CREATE TABLE orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_number VARCHAR(32) UNIQUE NOT NULL,
+                customer_identifier VARCHAR(100) NOT NULL DEFAULT 'Guest',
+                idempotency_key VARCHAR(64) DEFAULT NULL,
+                subtotal FLOAT NOT NULL,
+                tax_amount FLOAT NOT NULL DEFAULT 0.0,
+                discount_amount FLOAT NOT NULL DEFAULT 0.0,
+                total_amount FLOAT NOT NULL,
+                payment_status VARCHAR(32) NOT NULL DEFAULT 'PAID',
+                payment_method VARCHAR(32) NOT NULL DEFAULT 'DEMO',
+                is_verified_by_cashier BOOLEAN NOT NULL DEFAULT 1,
+                qr_token TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO orders (order_number, customer_identifier, idempotency_key, subtotal, tax_amount, discount_amount, total_amount, qr_token)
+            VALUES
+              ('FS-DUP01', 'UserA', 'dup-key-1', 10.0, 0.5, 0.0, 10.5, 'FS-DUP01'),
+              ('FS-DUP02', 'UserB', 'dup-key-1', 20.0, 1.0, 0.0, 21.0, 'FS-DUP02');
+        """)
+        con.commit()
+        con.close()
+
+        code = (
+            "import asyncio, os; "
+            f"os.environ['DATABASE_URL']='sqlite+aiosqlite:////{db_path.lstrip('/')}'; "
+            "from app.db.init_db import init_db; "
+            "asyncio.run(init_db()); asyncio.run(init_db())"
+        )
+        res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+
+        con = sqlite3.connect(db_path)
+        o_cols = {row[1]: str(row[2]).upper() for row in con.execute("PRAGMA table_info(orders)").fetchall()}
+        count = con.execute("SELECT COUNT(*) FROM orders WHERE idempotency_key='dup-key-1'").fetchone()[0]
+        idx_map = {row[1]: row[2] for row in con.execute("PRAGMA index_list(orders)").fetchall()}
+        con.close()
+        assert "NUMERIC" in o_cols["total_amount"]
+        assert count == 2
+        assert "ix_orders_idempotency_key" in idx_map and idx_map["ix_orders_idempotency_key"] == 0
+    finally:
+        if os.path.exists(db_path):
+            os.unlink(db_path)

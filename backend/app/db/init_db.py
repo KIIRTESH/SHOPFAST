@@ -329,6 +329,24 @@ async def init_db(reset_stock: bool = False):
                             sync_conn.exec_driver_sql("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", (tbl_name, saved_seq))
 
                         for idx in orm_tbl.indexes:
+                            if idx.unique and len(idx.columns) > 0:
+                                idx_col_names = [col.name for col in idx.columns]
+                                if all(col in actual_cols for col in idx_col_names):
+                                    non_null_cond = " AND ".join(f'"{c}" IS NOT NULL' for c in idx_col_names)
+                                    group_cols = ", ".join(f'"{c}"' for c in idx_col_names)
+                                    has_dup = sync_conn.exec_driver_sql(
+                                        f'SELECT 1 FROM "{tbl_name}" WHERE {non_null_cond} '
+                                        f'GROUP BY {group_cols} HAVING COUNT(*) > 1 LIMIT 1'
+                                    ).fetchone()
+                                    if has_dup:
+                                        logger.warning(
+                                            f"Legacy duplicates exist in {tbl_name}({group_cols}); "
+                                            f"preserving rows with non-unique index {idx.name}."
+                                        )
+                                        sync_conn.exec_driver_sql(
+                                            f'CREATE INDEX IF NOT EXISTS "{idx.name}" ON "{tbl_name}" ({group_cols})'
+                                        )
+                                        continue
                             idx.create(sync_conn, checkfirst=True)
                     sync_conn.exec_driver_sql("COMMIT")
                 except Exception:
