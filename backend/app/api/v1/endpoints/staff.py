@@ -17,7 +17,7 @@ from app.schemas.admin import (
     AdminTransactionSummary,
 )
 from app.core.config import settings
-from app.core.money import round_money
+from app.core.money import ZERO_MONEY, round_money
 from app.core.rate_limit import check_rate_limits, consume_rate_limits, reset_rate_limit_buckets
 from app.core.auth import (
     require_staff,
@@ -93,7 +93,7 @@ async def get_staff_dashboard(
     verified_count = (await db.execute(verified_stmt)).scalar() or 0
 
     # Today's revenue for this counter
-    rev_stmt = select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
+    rev_stmt = select(func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)).where(
         Order.assigned_counter_number == eff_counter,
         Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
         Order.verification_status != "CANCELLED"

@@ -4,7 +4,7 @@ from datetime import datetime, date, timezone
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, or_
-from app.core.money import round_money
+from app.core.money import ZERO_MONEY, round_money
 from app.models.order import Order, OrderItem
 from app.models.payment import (
     PAYMENT_MODE_DEMO,
@@ -728,7 +728,7 @@ class AdminService:
 
         # Overall Demo Payment Volume (all settled demo orders, excluding refunded/cancelled)
         total_rev_stmt = select(
-            func.coalesce(func.sum(Order.total_amount), 0.0)
+            func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)
         ).where(
             Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
@@ -747,14 +747,14 @@ class AdminService:
         )).scalar() or 0
         refunded_pay_vol, refunded_pay_count = (await db.execute(
             select(
-                func.coalesce(func.sum(Order.total_amount), 0.0),
+                func.coalesce(func.sum(Order.total_amount), ZERO_MONEY),
                 func.count(Order.id)
             ).where(Order.payment_status.in_(REFUNDED_PAYMENT_STATUSES))
         )).one()
 
         # Total sales today (settled demo payments only, excluding refunded/cancelled transactions)
         sales_stmt = select(
-            func.coalesce(func.sum(Order.total_amount), 0.0),
+            func.coalesce(func.sum(Order.total_amount), ZERO_MONEY),
             func.count(Order.id)
         ).where(
             Order.created_at >= today_start,
@@ -837,7 +837,7 @@ class AdminService:
                 closed_counters_count += 1
 
             c_rev_stmt = select(
-                func.coalesce(func.sum(Order.total_amount), 0.0)
+                func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)
             ).where(
                 Order.assigned_counter_number == c.counter_number,
                 Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
