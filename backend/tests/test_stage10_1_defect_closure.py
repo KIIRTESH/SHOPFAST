@@ -393,3 +393,9 @@ def test_legacy_duplicate_idempotency_migration_and_cycle_free_pg_ddl():
     finally:
         if os.path.exists(db_path):
             os.unlink(db_path)
+
+    # Ensure monetary SUM aggregates coalesce with Decimal/ZERO_MONEY, never float 0.0 (PG numeric typing)
+    app_root = Path(__file__).resolve().parents[1] / "app"
+    for py_file in app_root.rglob("*.py"):
+        src = py_file.read_text(encoding="utf-8")
+        assert "func.sum(Order.total_amount), 0.0" not in src, f"Float coalesce fallback in {py_file}"

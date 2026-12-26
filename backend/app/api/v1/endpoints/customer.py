@@ -7,7 +7,7 @@ from sqlalchemy import func, select, desc
 
 from app.core.auth import get_current_user
 from app.core.config import settings
-from app.core.money import round_money
+from app.core.money import ZERO_MONEY, round_money
 from app.core.rate_limit import (
     check_rate_limits,
     consume_rate_limits,
@@ -49,7 +49,7 @@ async def _build_profile_read(db: AsyncSession, user: User) -> CustomerProfileRe
     sess_cnt = (await db.execute(select(func.count(ShoppingSession.id)).where(ShoppingSession.user_id == user.id))).scalar() or 0
     spend = (
         await db.execute(
-            select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
+            select(func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)).where(
                 Order.user_id == user.id,
                 Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED",

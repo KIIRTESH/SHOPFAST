@@ -1038,7 +1038,7 @@ async def list_admin_counters(
         )
         verified_count = (await db.execute(verif_stmt)).scalar() or 0
 
-        rev_stmt = select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
+        rev_stmt = select(func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)).where(
             Order.assigned_counter_number == c.counter_number,
             Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
             Order.verification_status != "CANCELLED"
@@ -1590,7 +1590,7 @@ async def _build_admin_customer_summary(db: AsyncSession, u: User) -> dict:
     ).scalar() or 0
     spend = (
         await db.execute(
-            select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
+            select(func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)).where(
                 Order.user_id == u.id,
                 Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED",

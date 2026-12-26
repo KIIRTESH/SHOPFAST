@@ -8,7 +8,7 @@ from app.models.order import Order
 from app.models.payment import SETTLED_PAYMENT_STATUSES
 from app.models.user import User
 from app.core.auth import get_current_user, require_staff, is_store_admin, validate_counter_access
-from app.core.money import round_money
+from app.core.money import ZERO_MONEY, round_money
 from app.schemas.counter import CounterRead, CounterMetrics
 from app.services.queue_service import queue_service
 
@@ -40,7 +40,7 @@ async def list_counters(
         c_read.estimated_wait_seconds = wait_sec
 
         if show_all_revenue or (staff_own_counter and c.counter_number == staff_own_counter):
-            rev_stmt = select(func.coalesce(func.sum(Order.total_amount), 0.0)).where(
+            rev_stmt = select(func.coalesce(func.sum(Order.total_amount), ZERO_MONEY)).where(
                 Order.assigned_counter_number == c.counter_number,
                 Order.payment_status.in_(SETTLED_PAYMENT_STATUSES),
                 Order.verification_status != "CANCELLED"
